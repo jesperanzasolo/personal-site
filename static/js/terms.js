@@ -7,11 +7,15 @@
 //           the cursor.
 //   Narrow: no margin can exist (phones). The paragraph parts under the
 //           phrase's line and the note sits between the lines. Tap to open.
+// Every note is a balloon with its tail on the phrase: a speech balloon, or a
+// thought balloon for phrases marked kind="thought".
 // Looks, timing, and easing live in global.css.
 (function () {
   var lead = document.querySelector(".lead");
   var column = document.querySelector("main");
   var terms = Array.prototype.slice.call(document.querySelectorAll(".term"));
+  // The splash panel has been inked for this visit (see base.html)
+  try { sessionStorage.setItem("inked", "1"); } catch (e) {}
   if (!lead || !column || !terms.length) return;
 
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -26,6 +30,7 @@
   function source(btn) { return document.getElementById("term-" + btn.getAttribute("data-term")); }
   function labelOf(btn) { return source(btn).getAttribute("data-label"); }
   function textOf(btn) { return source(btn).textContent; }
+  function isThought(btn) { return source(btn).getAttribute("data-kind") === "thought"; }
   function lastLine(btn) { var r = btn.getClientRects(); return r[r.length - 1]; }
 
   // Apply styles with or without their transition. A note that is opening fresh
@@ -62,9 +67,13 @@
   note.hidden = true;
   note.setAttribute("role", "note");
   note.setAttribute("aria-live", "polite");
-  note.innerHTML = '<div class="note-body"><span class="note-label"></span><span class="note-text"></span></div>';
+  note.innerHTML = '<div class="note-body balloon"><span class="note-label"></span><span class="note-text"></span></div>';
   lead.appendChild(note);
+  var noteBody = note.querySelector(".note-body");
   var noteLabel = note.querySelector(".note-label"), noteText = note.querySelector(".note-text");
+  // The balloon's ink and padding sit above its first line; lift it by that
+  // much so the words, not the outline, land on the phrase's line.
+  function inset(el) { var cs = getComputedStyle(el); return (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.borderTopWidth) || 0); }
   var hideNoteT = 0;
 
   var margin = {
@@ -73,10 +82,11 @@
       note.hidden = false;
       noteLabel.textContent = labelOf(btn);
       noteText.textContent = textOf(btn);
+      noteBody.classList.toggle("is-thought", isThought(btn));
       note.style.width = t.width + "px";
       // Seat the note's first line on the phrase's line
       var first = btn.getClientRects()[0];
-      var y = Math.round(first.top - lead.getBoundingClientRect().top + SEAT);
+      var y = Math.round(first.top - lead.getBoundingClientRect().top + SEAT - inset(noteBody));
       apply(note, wasOpen, function () { note.style.transform = "translateY(" + y + "px)"; });
       column.style.transform = t.shift ? "translateX(" + -t.shift + "px)" : "";
       note.offsetHeight;
@@ -121,7 +131,7 @@
         inline.className = "note-inline";
         inline.setAttribute("role", "note");
         inline.setAttribute("aria-live", "polite");
-        inline.innerHTML = '<span class="note-inner"><span class="note-label"></span><span class="note-text"></span></span>';
+        inline.innerHTML = '<span class="note-inner"><span class="balloon"><span class="note-label"></span><span class="note-text"></span></span></span>';
         source(btn).after(inline);
         if (watcher) watcher.observe(inline.firstChild);
       } else {
@@ -131,6 +141,13 @@
       }
       inline.querySelector(".note-label").textContent = labelOf(btn);
       inline.querySelector(".note-text").textContent = textOf(btn);
+      var balloon = inline.querySelector(".balloon");
+      balloon.classList.toggle("is-thought", isThought(btn));
+      // Point the tail at the middle of the word that was tapped, kept clear
+      // of the balloon's rounded ends
+      var word = lastLine(btn), box = balloon.getBoundingClientRect();
+      var x = Math.round(word.left + Math.min(word.width, 120) / 2 - box.left);
+      balloon.style.setProperty("--tail-x", Math.max(24, Math.min(box.width - 24, x)) + "px");
       inline.offsetHeight;
       inline.classList.add("is-open");
       fitInline(true);

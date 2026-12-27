@@ -36,8 +36,9 @@ Markdown supports footnotes (`[^1]`), tables, fenced code with syntax highlighti
 | `content/_index.md` | Homepage: intro paragraphs, plus `role`, `projects`, and `open_source` under `[extra]` |
 | `content/posts/` | Writing. Feed at `/posts/atom.xml` |
 | `templates/` | Tera templates. `base.html` is the shell |
-| `static/global.css` | All styles. Tokens at the top: color, the type scale, the 4px spacing scale, and motion. Dark mode follows the system |
-| `templates/shortcodes/term.html` | Dotted phrases in the homepage intro. Each `{% term(id, label, detail) %}phrase{% end %}` carries a note that opens in the margin beside its line, or between the lines on narrow screens (`static/js/terms.js`) |
+| `static/global.css` | All styles. Tokens at the top: color (newsprint, ink and the three process colors), the ink weight, the type scale, the 4px spacing scale, and motion. Dark mode follows the system |
+| `templates/shortcodes/term.html` | Dotted phrases in the homepage intro. Each `{% term(id, label, detail) %}phrase{% end %}` carries a note that opens as a speech balloon in the margin beside its line, or between the lines on narrow screens (`static/js/terms.js`). Add `kind="thought"` for a thought balloon |
+| `DECISIONS.md` | The design log: each taste call behind the comic look, the options weighed, and why |
 | `static/files/cv.pdf` | Resume linked from the nav |
 
 ## Requirements

@@ -4,25 +4,35 @@
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono.woff") format("woff"); font-weight: 100 800; font-style: normal; font-display: swap; }
 
 /*
-  Quiet page, one signature: the annotated intro. Dotted phrases unfold the
-  detail behind them. Single column; indigo appears only where you interact.
+  A quiet comic page. Newsprint paper, one inked splash panel, and plenty of
+  gutter. The signature is still the annotated intro: dotted phrases now speak
+  in balloons whose tails point at the words. Process red appears only where
+  you interact, and caption yellow only on labels and selections.
+  Every call behind this look is in DECISIONS.md.
 */
 :root {
-  --bg: #FAFAFB;
-  --raised: #FFFFFF;
-  --ink: #0F1115;
-  --text: #3A3F48;
-  --muted: #7A808B;
-  --line: #E4E6EA;
-  --dot: #A3A9B3;
-  --hover: #F0F1F4;
-  --accent: #3352F5;
-  --code-bg: #F0F1F4;
-  --code-kw: #3352F5;
+  /* Newsprint and ink, plus the three process colors a comic is printed in:
+     red for interaction, yellow for captions, blue for code keywords. */
+  --bg: #FAF7F0;
+  --raised: #FFFDF8;
+  --ink: #141210;
+  --text: #3D3934;
+  --muted: #756E64;
+  --line: #E6E0D4;
+  --dot: #A9A194;
+  --hover: #F2EDE2;
+  --accent: #C8332A;
+  --caption: #FFEFA3;
+  --halftone: rgba(20, 18, 16, 0.2);
+  --code-bg: #F2EDE2;
+  --code-kw: #2B4BC9;
   --code-str: #23794D;
   --code-num: #B2512B;
-  --code-comment: #8C929C;
-  --shadow: 0 1px 2px rgba(15, 17, 21, 0.04), 0 12px 32px -8px rgba(15, 17, 21, 0.18);
+  --code-comment: #8C857A;
+  --shadow: 0 1px 2px rgba(20, 18, 16, 0.04), 0 12px 32px -8px rgba(20, 18, 16, 0.18);
+
+  /* Ink: one pen. Panels, balloons and caption boxes share this weight. */
+  --rule: 1.5px;
 
   --font: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -63,7 +73,8 @@
   --top: var(--s16);    /* where the name sits, on every page */
   --section: var(--s16);
   --end: var(--s32);    /* room after the last line, on pages longer than the window */
-  --radius: 12px;       /* surfaces */
+  --radius: 4px;        /* surfaces: panels are cut square, with the corner just eased */
+  --balloon: 22px;      /* speech balloons are the only round thing on the page */
 
   /* Motion: one strong ease-out for anything that enters, leaves, or resizes,
      and one ease-in-out for things already on screen that travel. Plain `ease`
@@ -76,17 +87,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0B0C0E;
-    --raised: #141619;
-    --ink: #F1F2F4;
-    --text: #B8BDC6;
-    --muted: #7C828D;
-    --line: #23262B;
-    --dot: #565C65;
-    --hover: #17191D;
-    --accent: #7D93FF;
-    --code-bg: #131518;
-    --code-kw: #93A5FF;
+    /* Night printing: the paper goes dark and the ink turns to newsprint */
+    --bg: #0E0D0C;
+    --raised: #181614;
+    --ink: #F3EFE6;
+    --text: #BEB7AA;
+    --muted: #857E72;
+    --line: #2A2622;
+    --dot: #5E574D;
+    --hover: #1C1A17;
+    --accent: #FF6B5C;
+    --caption: #3B3415;
+    --halftone: rgba(243, 239, 230, 0.16);
+    --code-bg: #171513;
+    --code-kw: #8FA6FF;
     --code-str: #86CFA2;
     --code-num: #EFA57D;
     --code-comment: #6B717C;
@@ -142,7 +156,7 @@ body::after {
   pointer-events: none;
 }
 
-::selection { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--ink); }
+::selection { background: var(--caption); color: var(--ink); }
 
 a {
   color: var(--ink);
@@ -150,13 +164,14 @@ a {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   text-decoration-color: var(--line);
-  transition: text-decoration-color 150ms ease;
+  transition: text-decoration-color 150ms ease, text-decoration-thickness 150ms ease;
 }
-/* Hover only where there is a pointer that hovers; touch gets :active instead */
+/* Hover only where there is a pointer that hovers; touch gets :active instead.
+   The underline takes ink: it turns red and the pen presses a little harder. */
 @media (hover: hover) and (pointer: fine) {
-  a:hover { text-decoration-color: var(--accent); }
+  a:hover { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 }
-a:active { text-decoration-color: var(--accent); }
+a:active { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
 p { margin: 0; }
@@ -187,7 +202,7 @@ kbd {
   padding-top: var(--top);
   margin-bottom: var(--s16);
 }
-.name { color: var(--ink); font-weight: 600; letter-spacing: -0.01em; text-decoration: none; }
+.name { color: var(--ink); font-weight: 600; letter-spacing: -0.01em; text-decoration: none; view-transition-name: site-name; }
 
 /* Lead: the annotated intro. The name opens it on the homepage, in the same
    spot the masthead puts it on every other page, so it holds still between them. */
@@ -197,11 +212,24 @@ kbd {
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  view-transition-name: site-name;
 }
 .intro-role { margin: 0 0 var(--s6); color: var(--muted); font-size: 14px; line-height: 20px; }
 .lead { position: relative; padding-top: var(--top); }
-/* One flowing intro: every paragraph the same voice, no section labels */
-.lead > p:not(.intro-role) {
+/* One flowing intro: every paragraph the same voice, no section labels.
+   The paragraphs live in the splash panel below. */
+
+/* The splash panel. One inked frame around the intro, hung --bleed past the
+   text edge like every other surface, so the words inside still sit on the
+   column. Halftone shading gathers in the far corner the way a colorist would
+   shade it, and fades out long before it reaches a word. */
+.splash {
+  position: relative;
+  isolation: isolate;
+  margin: 0 calc(-1 * var(--bleed));
+  padding: calc(var(--s6) - var(--rule)) var(--bleed);
+}
+.splash > p {
   color: var(--ink);
   font-size: 20px;
   font-weight: 450;
@@ -209,7 +237,39 @@ kbd {
   letter-spacing: -0.012em;
   text-wrap: pretty;
 }
-.lead > p:not(.intro-role) + p { margin-top: var(--s4); }
+.splash > p + p { margin-top: var(--s4); }
+.splash::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+.splash::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 55%;
+  height: 70%;
+  border-radius: 0 0 var(--radius) 0;
+  background: radial-gradient(circle, var(--halftone) 1px, transparent 1.4px) 0 0 / 6px 6px;
+  -webkit-mask-image: radial-gradient(ellipse at 100% 100%, #000 0%, transparent 62%);
+  mask-image: radial-gradient(ellipse at 100% 100%, #000 0%, transparent 62%);
+  pointer-events: none;
+}
+/* The first visit inks the frame: one stroke from the top-left corner, round
+   to the bottom-right, then the shading prints. Once per visit, never again
+   on the next page (the flag is set in base.html). */
+.ink-in .splash::before { animation: ink-frame 640ms var(--ease-out) 120ms both; }
+.ink-in .splash::after { animation: print-dots 400ms ease 560ms both; }
+@keyframes ink-frame {
+  from { clip-path: polygon(0 0, 0 0, 0 0); }
+  to { clip-path: polygon(0 0, 200% 0, 0 200%); }
+}
+@keyframes print-dots { from { opacity: 0; } }
 .term {
   display: inline;
   padding: 0;
@@ -242,18 +302,50 @@ kbd {
        steps back.
      - No room at all (phones): the paragraph parts under the phrase's line and
        the note sits between the lines.
-   Both forms are the same quiet text, unboxed. */
+   Both forms are a balloon with its tail on the phrase. Work speaks in speech
+   balloons; the things on his mind (movies, soccer) are thought balloons. */
 .note-label { display: block; color: var(--muted); }
 .note-text { display: block; margin-top: var(--s1); }
 
-/* In the margin. --s10 away from the column, joined to it by a short dotted
-   leader that picks up where the phrase's underline leaves off. Arriving, the
-   note slides out from the text; between phrases it glides to the next line. */
+.balloon {
+  position: relative;
+  display: block;
+  padding: calc(var(--s3) - var(--rule)) calc(var(--s4) - var(--rule));
+  border: var(--rule) solid var(--ink);
+  border-radius: var(--balloon);
+  background: var(--raised);
+}
+/* The tail. A square turned on its corner, inked on the two sides that face
+   out, painted over the balloon's own outline so the two read as one line. */
+.balloon::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--raised);
+  border: solid var(--ink);
+  border-width: 0 0 var(--rule) var(--rule);
+}
+/* Thought balloons trail two puffs toward the phrase instead of a point */
+.balloon.is-thought::before,
+.balloon.is-thought::after {
+  content: "";
+  position: absolute;
+  border: var(--rule) solid var(--ink);
+  border-radius: 50%;
+  background: var(--raised);
+}
+.balloon.is-thought { border-radius: 26px; }
+
+/* In the margin. The tail points left, onto the phrase's line, and crosses
+   the splash panel's frame on its way: balloons break panel borders. Arriving,
+   the balloon grows out of its tail; between phrases it glides to the next
+   line. */
 main { transition: transform 280ms var(--ease-in-out); }
 .note {
   position: absolute;
   top: 0;
-  left: calc(100% + var(--s10));
+  left: calc(100% + var(--s8));
   z-index: 1;
   color: var(--text);
   font-size: 14px;
@@ -262,23 +354,21 @@ main { transition: transform 280ms var(--ease-in-out); }
   transition: transform 260ms var(--ease-out);
 }
 .note.is-open { pointer-events: auto; }
-.note-body { opacity: 0; transform: translateX(-8px); transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out); }
-.note.is-open .note-body { opacity: 1; transform: none; transition-duration: 200ms; }
-.note-body::before {
-  content: "";
-  position: absolute;
-  top: 9px;
-  left: calc(-1 * var(--s8));
-  width: var(--s6);
-  border-top: 1.5px dotted var(--dot);
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 120ms var(--ease-out);
+.note-body {
+  opacity: 0;
+  transform: translateX(-6px) scale(0.96);
+  transform-origin: 0 var(--s4);
+  transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out);
 }
-.note.is-open .note-body::before { clip-path: inset(0 0 0 0); transition-duration: 300ms; }
+.note.is-open .note-body { opacity: 1; transform: none; transition-duration: 220ms; }
+.note-body::before { top: 13px; left: -7px; transform: rotate(45deg); }
+.note-body.is-thought::before { top: 16px; left: -13px; width: 10px; height: 10px; transform: none; }
+.note-body.is-thought::after { top: 25px; left: -22px; width: 6px; height: 6px; }
 
 /* Between the lines. A full-width float lands below the line it is anchored
    in, so the sentence above keeps its shape and the rest moves down as one.
-   JS measures the content and sets the height; leaving is quicker than arriving. */
+   JS measures the content and sets the height; leaving is quicker than arriving.
+   The tail points up, at the very word that was tapped (--tail-x). */
 .note-inline {
   display: block;
   float: left;
@@ -294,10 +384,19 @@ main { transition: transform 280ms var(--ease-in-out); }
   transition: height 180ms var(--ease-out), opacity 180ms var(--ease-out);
 }
 .note-inline.is-open { opacity: 1; transition-duration: 240ms; }
-.note-inner { display: block; padding: var(--s2) 0 var(--s3); }
+.note-inner { display: block; padding: var(--s3) 0 var(--s3); }
+.note-inline .balloon::before {
+  top: -7px;
+  left: calc(var(--tail-x, 32px) - 6px);
+  transform: rotate(135deg);
+  transition: left 200ms var(--ease-out);
+}
+.note-inline .balloon.is-thought::before { top: -10px; left: calc(var(--tail-x, 32px) - 5px); width: 10px; height: 10px; transform: none; }
+.note-inline .balloon.is-thought::after { top: -18px; left: calc(var(--tail-x, 32px) - 3px); width: 6px; height: 6px; }
+.note-inline .balloon.is-thought { margin-top: var(--s2); }  /* room for the puffs inside the clipped gap */
 
 @media (prefers-reduced-motion: reduce) {
-  main, .note, .note-inline, .note-body::before { transition: none; }
+  main, .note, .note-inline, .note-inline .balloon::before { transition: none; }
   .note-body, .note.is-open .note-body { transform: none; transition: opacity 150ms ease; }
 }
 
@@ -311,17 +410,32 @@ main { transition: transform 280ms var(--ease-in-out); }
   font-weight: 400;
   line-height: 20px;
 }
+/* Section labels are narration, so they sit in caption boxes: a small yellow
+   box, inked, flush with the text edge. Sentence case, never lettered in caps. */
+.block > .label {
+  display: table;
+  padding: calc(var(--s1) / 2 + (var(--s1) - 2 * var(--rule)) / 2) calc(var(--s2) - var(--rule));  /* 20px line + padding + ink = 28px, on the grid */
+  border: var(--rule) solid var(--ink);
+  border-radius: 2px;
+  background: var(--caption);
+  color: var(--ink);
+  font-weight: 600;
+}
 .label a { color: inherit; text-decoration: none; transition: color 150ms ease; }
 @media (hover: hover) and (pointer: fine) {
   .label a:hover { color: var(--ink); }
+  .block > .label a:hover { color: var(--accent); }
 }
 .label a:active { color: var(--ink); }
+.block > .label a:active { color: var(--accent); }
 
 /* Rows: soft hover plate that bleeds past the text edge. The plate's padding
    hangs outside the rhythm on all four sides (negative margins), so the gaps
    around a list are measured from its text, the same as everywhere else. */
 .rows { list-style: none; margin: calc(-1 * var(--s3)) 0; padding: 0; }
 .row {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -331,14 +445,31 @@ main { transition: transform 280ms var(--ease-in-out); }
   border-radius: var(--radius);
   color: var(--ink);
   text-decoration: none;
-  transition: background-color 150ms ease;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
 }
-/* The plate arrives at once and fades on the way out, so running the pointer
-   down the list never lags behind it */
+/* The plate is a printed panel: an inked edge, and halftone shading that
+   gathers on the far side, away from the words. It arrives at once and fades
+   on the way out, so running the pointer down the list never lags behind it.
+   Pressing sets it down a pixel, like a stamp. */
+.row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle, var(--halftone) 1px, transparent 1.4px) 0 0 / 6px 6px;
+  -webkit-mask-image: linear-gradient(to left, #000, transparent 60%);
+  mask-image: linear-gradient(to left, #000, transparent 60%);
+  opacity: 0;
+  transition: opacity 150ms ease;
+  pointer-events: none;
+}
 @media (hover: hover) and (pointer: fine) {
-  a.row:hover { background: var(--hover); transition-duration: 0s; }
+  a.row:hover { background: var(--raised); box-shadow: inset 0 0 0 var(--rule) var(--ink); transition-duration: 0s; }
+  a.row:hover::before { opacity: 1; transition-duration: 0s; }
 }
-a.row:active { background: var(--hover); transition-duration: 0s; }
+a.row:active { background: var(--raised); box-shadow: inset 0 0 0 var(--rule) var(--ink); transform: translateY(1px); transition-duration: 0s; }
+a.row:active::before { opacity: 1; transition-duration: 0s; }
 .row-main { display: block; min-width: 0; }
 .row-title { display: block; font-weight: 500; letter-spacing: -0.005em; }
 .row-desc { display: block; color: var(--muted); }
@@ -350,6 +481,19 @@ a.row:active { background: var(--hover); transition-duration: 0s; }
 .row-end { color: var(--muted); font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .draft { margin-left: var(--s2); padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); font-size: 13px; font-weight: 400; vertical-align: 1px; }
 .after { margin-top: var(--s4); }
+/* The empty state is a narration caption, the comic's own word for "not yet" */
+.meanwhile {
+  display: inline-block;
+  margin-right: var(--s1);
+  padding: 0 calc(var(--s1) + 2px);
+  border: var(--rule) solid var(--ink);
+  border-radius: 2px;
+  background: var(--caption);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
 
 .inline-links { display: flex; flex-wrap: wrap; gap: var(--s1) var(--pad); margin: 0; padding: 0; list-style: none; }
 /* A 24px line of text is a small target: widen what a finger can hit to 44px */
@@ -362,9 +506,10 @@ a.row:active { background: var(--hover); transition-duration: 0s; }
   margin: 0;
   color: var(--ink);
   font-size: 32px;
-  font-weight: 600;
+  font-style: italic;
+  font-weight: 800;
   line-height: 36px;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.024em;
   text-wrap: balance;
 }
 .sub { margin-top: var(--s2); }
@@ -394,10 +539,10 @@ article + .block { margin-top: var(--s24); }
 /* Browsers set list numbers in tabular figures, and in this face that widens
    the full stop to a digit's width ("1 ."). Proportional figures keep it tight. */
 .prose li::marker { color: var(--muted); font-variant-numeric: normal; }
-.prose blockquote { margin: var(--s8) 0; padding: 0 var(--indent); color: var(--ink); font-size: 20px; line-height: 32px; letter-spacing: -0.012em; }
+.prose blockquote { margin: var(--s8) calc(-1 * var(--bleed)); padding: calc(var(--s4) - var(--rule)) calc(var(--bleed) - var(--rule)); border: var(--rule) solid var(--ink); border-radius: var(--balloon); background: var(--raised); color: var(--ink); font-size: 20px; line-height: 32px; letter-spacing: -0.012em; }
 .prose blockquote > * + * { margin-top: var(--s3); }
 .prose hr { border: 0; height: 1px; background: var(--line); margin: var(--s12) 0 calc(var(--s12) - 1px); }
-.prose img, .prose video, .prose picture { display: block; max-width: 100%; height: auto; border-radius: var(--radius); }
+.prose img, .prose video, .prose picture { display: block; max-width: 100%; height: auto; border: var(--rule) solid var(--ink); border-radius: var(--radius); }
 .prose figure { margin-left: 0; margin-right: 0; }
 .prose figcaption { margin-top: var(--s2); color: var(--muted); font-size: 14px; line-height: 20px; }
 
@@ -439,7 +584,8 @@ pre.z-code { color: var(--ink); background: var(--code-bg); }
 @media (max-width: 600px) {
   :root { --top: var(--s12); --section: var(--s12); --end: var(--s24); }
   .masthead { margin-bottom: var(--s12); }
-  .lead > p:not(.intro-role) { font-size: 18px; line-height: 28px; }
+  .splash > p { font-size: 18px; line-height: 28px; }
+  .splash { padding-top: calc(var(--s5) - var(--rule)); padding-bottom: calc(var(--s5) - var(--rule)); }
   .page-head { margin-bottom: var(--s8); }
   .title { font-size: 24px; line-height: 28px; }
   .prose { font-size: 16px; line-height: 24px; }
@@ -449,4 +595,48 @@ pre.z-code { color: var(--ink); background: var(--code-bg); }
   .inline-links { column-gap: var(--s4); }
   /* Code runs edge to edge, and still starts on the text edge */
   pre { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); padding-left: var(--pad); padding-right: var(--pad); border-radius: 0; }
+}
+
+/* Between pages: a panel cut. The next page wipes in over the last one from
+   the left, like the eye moving to the next panel, and the name holds still
+   through it. Browsers without cross-document view transitions simply load
+   the page. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: 320ms var(--ease-out) both panel-in; mix-blend-mode: normal; }
+::view-transition-group(site-name) { animation-duration: 0s; }
+@keyframes panel-in { from { clip-path: inset(0 100% 0 0); } }
+
+/* Sound effect. Lettered, not typed: heavy italic, tilted off the grid, in a
+   burst. Used once, on the 404, where a page going "poof" is the honest
+   description. */
+.sfx {
+  display: inline-grid;
+  place-items: center;
+  width: 168px;
+  height: 128px;
+  margin-bottom: var(--s6);
+  color: var(--ink);
+  font-size: 32px;
+  font-style: italic;
+  font-weight: 900;
+  line-height: 36px;
+  letter-spacing: -0.02em;
+  filter: drop-shadow(var(--rule) 0 0 var(--ink)) drop-shadow(calc(-1 * var(--rule)) 0 0 var(--ink)) drop-shadow(0 var(--rule) 0 var(--ink)) drop-shadow(0 calc(-1 * var(--rule)) 0 var(--ink));
+}
+.sfx::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  background: var(--caption);
+  clip-path: polygon(50% 0, 59% 22%, 82% 6%, 76% 32%, 100% 32%, 80% 50%, 98% 70%, 72% 68%, 76% 96%, 56% 78%, 44% 100%, 38% 76%, 14% 92%, 22% 66%, 0 60%, 20% 46%, 4% 22%, 30% 26%, 28% 2%, 44% 20%);
+}
+.sfx span { grid-area: 1 / 1; transform: rotate(-8deg); }
+.sfx { animation: sfx-pop 420ms var(--ease-out) 80ms both; }
+@keyframes sfx-pop { from { opacity: 0; transform: scale(0.6) rotate(-6deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-in .splash::before, .ink-in .splash::after, .sfx { animation: none; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

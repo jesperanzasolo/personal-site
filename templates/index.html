@@ -5,7 +5,9 @@
 <section class="lead">
   <h1 class="intro-name">{{ config.extra.name }}</h1>
   <p class="intro-role">Software engineer</p>
+  <div class="splash">
   {{ section.content | safe }}
+  </div>
 </section>
 
 {% set posts = get_section(path="posts/_index.md") %}
@@ -17,7 +19,7 @@
   <p class="after"><a href="{{ posts.permalink | safe }}">All {{ posts.pages | length }} posts</a></p>
   {%- endif %}
   {%- else %}
-  <p class="quiet">First post coming soon. Subscribe with <a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a> to get it.</p>
+  <p class="quiet"><span class="meanwhile">Meanwhile</span> the first post is still being inked. Subscribe with <a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a> to get it.</p>
   {%- endif %}
 </section>
 

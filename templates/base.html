@@ -24,8 +24,12 @@
   <link rel="apple-touch-icon" href="{{ get_url(path='apple-touch-icon.png', cachebust=true) | safe }}">
   <link rel="preload" href="{{ get_url(path='fonts/schibsted-grotesk.woff') | safe }}" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="{{ get_url(path='global.css', cachebust=true) | safe }}">
-  <meta name="theme-color" content="#FAFAFB" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)">
+  {#- The splash panel inks itself the first time the homepage is seen in a
+      visit (terms.js sets the flag). Set before first paint so the frame never
+      shows finished and then redraws. #}
+  <script>try{if(!sessionStorage.getItem("inked")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("ink-in");}catch(e){}</script>
+  <meta name="theme-color" content="#FAF7F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E0D0C" media="(prefers-color-scheme: dark)">
 </head>
 <body>
   {%- block masthead %}
