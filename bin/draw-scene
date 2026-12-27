@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Draws the scene behind the homepage: an original city seen from street
+level, towers leaning in from both sides toward a halftone sun, with a low
+skyline far off between them. Inked by hand (a wobble filter) and printed in
+halftone. Colors are CSS classes, so light and dark mode live in global.css.
+
+The drawing is wide (1600 x 1000) and fills the window from the bottom up.
+The middle stays open sky, because that is where the words go; the towers
+stand in the margins.
+
+Usage: bin/draw-scene [out]   (defaults to templates/partials/scene.html)
+Change the towers, the sun or the seed below and run it again rather than
+editing the output."""
+import math, random, sys
+
+random.seed(7)
+W, H = 1600, 1000
+VPX, VPY = 800, -1900          # vanishing point far above: towers lean in
+GROUND = H + 60
+SUN = (800, 250, 170)          # x, y, radius
+
+def xat(xb, y):                # x on a line from (xb, GROUND) to the vanishing point
+    return VPX + (xb - VPX) * (y - VPY) / (GROUND - VPY)
+def f(v): return f"{v:.1f}"
+def ring(cx, cy, r): return f"M{cx - r},{cy} a{r},{r} 0 1,0 {2 * r},0 a{r},{r} 0 1,0 {-2 * r},0 Z"
+
+out = []
+P = out.append
+P(f'<svg class="scene-art" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">')
+P('<defs>')
+P('<filter id="scene-ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3.6"/></filter>')
+for i, r in enumerate([1.1, 1.7, 2.4, 3.2]):
+    P(f'<pattern id="sc-ht{i}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="5" cy="5" r="{r}" class="dots"/></pattern>')
+P('<pattern id="sc-shade" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3.5" cy="3.5" r="1.6" class="ink-fill"/></pattern>')
+P('<pattern id="sc-far" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3" cy="3" r="1.15" class="ink-fill"/></pattern>')
+P('</defs>')
+P(f'<rect width="{W}" height="{H}" class="sky"/>')
+
+# Speed lines: tapering wedges radiating from the sun
+SX, SY, SR = SUN
+wedges = []
+for k in range(72):
+    a = k / 72 * 2 * math.pi + random.uniform(-0.025, 0.025)
+    r0, r1, w = random.uniform(SR + 210, SR + 300), 2600, random.uniform(0.003, 0.009)
+    x0, y0 = SX + r0 * math.cos(a), SY + r0 * math.sin(a)
+    x1, y1 = SX + r1 * math.cos(a - w), SY + r1 * math.sin(a - w)
+    x2, y2 = SX + r1 * math.cos(a + w), SY + r1 * math.sin(a + w)
+    wedges.append(f"M{f(x0)},{f(y0)}L{f(x1)},{f(y1)}L{f(x2)},{f(y2)}Z")
+P(f'<g class="speed-layer"><path class="speed" d="{"".join(wedges)}"/></g>')
+
+# The sun (a moon at night): a printed glow of halftone bands, then the disc
+P('<g class="sun-layer">')
+for r_out, r_in, i in [(SR + 170, SR + 120, 0), (SR + 120, SR + 72, 1), (SR + 72, SR + 26, 2)]:
+    P(f'<path fill-rule="evenodd" fill="url(#sc-ht{i})" d="{ring(SX, SY, r_out)}{ring(SX, SY, r_in)}"/>')
+P(f'<circle cx="{SX}" cy="{SY}" r="{SR}" class="sun"/>')
+P(f'<circle cx="{SX}" cy="{SY}" r="{SR}" fill="url(#sc-ht3)" class="sun-dots"/>')
+P('</g>')
+
+# Far skyline: low, flat, shaded in fine halftone, between the towers. Drawn
+# after the speed lines, so the rays stop at the rooftops.
+far = []
+x = 300
+while x < 1300:
+    w = random.uniform(40, 90); h = random.uniform(70, 210)
+    far.append(f"M{f(x)},{H}V{f(H - h)}h{f(w)}V{H}Z")
+    x += w - random.uniform(0, 12)
+P(f'<g class="far"><path class="far-fill" d="{"".join(far)}"/><path d="{"".join(far)}" fill="url(#sc-far)"/>'
+  f'<path class="far-edge" d="{"".join(far)}" filter="url(#scene-ink)"/></g>')
+
+# Towers: base x0, base x1, top y. Drawn back to front; outer ones stand nearest.
+towers = [
+    (470, 580, 520), (1020, 1130, 470),
+    (360, 480, 330), (1120, 1250, 300),
+    (170, 370, 140), (1230, 1420, 110),
+    (-170, 190, 40), (1400, 1780, 20),
+]
+for (b0, b1, top) in towers:
+    yb = GROUND
+    toward = 1 if (b0 + b1) / 2 < VPX else -1      # the side face that shows
+    front = f"M{f(b0)},{yb}L{f(xat(b0, top))},{top}L{f(xat(b1, top))},{top}L{f(b1)},{yb}Z"
+    depth = (b1 - b0) * 0.2
+    if toward == 1:
+        s0, s1 = b1, b1 + depth
+        side = f"M{f(s0)},{yb}L{f(xat(s0, top))},{top}L{f(xat(s1, top + 18))},{top + 18}L{f(s1)},{yb}Z"
+    else:
+        s0, s1 = b0 - depth, b0
+        side = f"M{f(s0)},{yb}L{f(xat(s0, top + 18))},{top + 18}L{f(xat(s1, top))},{top}L{f(s1)},{yb}Z"
+    P("<g>")
+    P(f'<path class="face" d="{side}"/><path d="{side}" fill="url(#sc-shade)"/><path class="face" d="{front}"/>')
+    n = max(3, int((b1 - b0) / 48))
+    mull = "".join(f"M{f(b0 + (b1 - b0) * i / n)},{yb}L{f(xat(b0 + (b1 - b0) * i / n, top + 14))},{top + 14}" for i in range(1, n))
+    lit, y, step = [], top + 24, 32
+    while y < H:
+        for i in range(n):
+            if random.random() < 0.07:
+                xa = xat(b0 + (b1 - b0) * i / n, y) + 5
+                xz = xat(b0 + (b1 - b0) * (i + 1) / n, y) - 5
+                lit.append(f"M{f(xa)},{f(y)}H{f(xz)}v{f(step * 0.45)}H{f(xa)}Z")
+        y += step; step *= 1.07
+    if lit:
+        P(f'<path class="lit" d="{"".join(lit)}"/>')
+    P(f'<g filter="url(#scene-ink)"><path class="mull" d="{mull}"/><path class="edge" d="{front}"/><path class="edge" d="{side}"/></g>')
+    P("</g>")
+P("</svg>")
+
+header = ("{#- The scene behind the homepage, drawn by bin/draw-scene. Edit the script\n"
+          "    and run it again rather than editing this file. Colors live in global.css. -#}\n")
+open(sys.argv[1] if len(sys.argv) > 1 else "templates/partials/scene.html", "w").write(header + "\n".join(out) + "\n")

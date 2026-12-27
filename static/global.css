@@ -4,8 +4,9 @@
 @font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono.woff") format("woff"); font-weight: 100 800; font-style: normal; font-display: swap; }
 
 /*
-  A quiet comic page. Newsprint paper, one drawn establishing shot, and plenty
-  of gutter. Lines are inked by hand (an SVG wobble filter), not ruled. The
+  A comic page. On the homepage the whole page is a drawn scene and the words
+  sit over it in caption boxes; posts stay quiet newsprint for reading. Lines
+  are inked by hand (an SVG wobble filter), not ruled. The
   signature is still the annotated intro: dotted phrases now speak in drawn
   balloons whose curved tails point at the words. Process red appears only
   where you interact, and caption yellow only on captions and selections.
@@ -24,7 +25,8 @@
   --hover: #F2EDE2;
   --accent: #C8332A;
   --caption: #FFEFA3;
-  --caption-bright: #FFEA94;  /* the sun and lit windows in the establishing shot */
+  --caption-bright: #FFEA94;  /* the sun and lit windows in the scene */
+  --cap-fill: var(--raised);  /* caption boxes over the scene */
   --halftone: rgba(20, 18, 16, 0.2);
   --code-bg: #F2EDE2;
   --code-kw: #2B4BC9;
@@ -103,6 +105,7 @@
     --accent: #FF6B5C;
     --caption: #3B3415;
     --caption-bright: #FFE08A;  /* at night the sun is a moon, and the windows light up */
+    --cap-fill: var(--bg);      /* captions a shade darker than the night sky */
     --halftone: rgba(243, 239, 230, 0.16);
     --code-bg: #171513;
     --code-kw: #8FA6FF;
@@ -232,58 +235,111 @@ kbd {
 }
 .intro > p + p { margin-top: var(--s4); }
 
-/* The establishing shot. A drawn panel that opens the page the way a splash
-   page opens a comic: a city from street level, towers leaning in toward a
-   halftone sun (a moon at night). It hangs --bleed past the text edge like
-   every surface. The drawing itself is templates/partials/shot.html, made by
-   bin/draw-shot; its inks follow the theme from here. */
-.shot-panel {
-  position: relative;
-  margin: 0 calc(-1 * var(--bleed)) var(--s8);
-  aspect-ratio: 1240 / 540;
+/* The scene. On the homepage, the Writing list and the 404, the whole page is
+   a drawn comic scene: a city seen from street level, towers leaning in from
+   both sides toward a halftone sun (a moon at night). It stays put behind the
+   page and fills the window from the bottom up; the middle is open sky,
+   because that is where the words go. The drawing is
+   templates/partials/scene.html, made by bin/draw-scene; its inks follow the
+   theme from here. Posts stay plain paper, for reading. */
+.scene {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   --sky: var(--bg);
   --sun: var(--caption-bright);
   --face: var(--raised);
+  --far: var(--hover);
   --lit: var(--caption-bright);
 }
 @media (prefers-color-scheme: dark) {
   /* At night the towers are silhouettes against a sky a shade lighter */
-  .shot-panel { --sky: var(--raised); --face: var(--bg); }
+  .scene { --sky: var(--raised); --face: var(--bg); --far: var(--bg); }
 }
-.shot { display: block; width: 100%; height: 100%; overflow: visible; }
-.shot .sky { fill: var(--sky); }
-.shot .sun { fill: var(--sun); }
-.shot .dots { fill: var(--accent); }
-.shot .sun-dots { opacity: 0.35; }
-.shot .speed { fill: var(--ink); opacity: 0.45; }
-.shot .face, .shot .side { fill: var(--face); }
-.shot .ink-fill { fill: var(--ink); }
-.shot .edge { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
-.shot .mull { fill: none; stroke: var(--ink); stroke-width: 1.6; }
-.shot .lit { fill: var(--lit); opacity: 0.85; }
-.shot .frame { fill: none; stroke: var(--ink); stroke-width: 6; }
-
-/* Depth. Each layer carries --d, how near it stands. With a mouse over the
-   panel the eye moves a few pixels and near things shift more than far ones,
-   so the city has depth without anything animating on its own
-   (static/js/shot.js). */
-.shot .layer {
-  transform: translate(calc(var(--px, 0) * var(--d) * -14px), calc(var(--py, 0) * var(--d) * -8px));
-  transition: transform 600ms var(--ease-out);
-}
-/* The first visit of a session, the sun clears the rooftops and the speed
-   lines print in after it. Once, then never again that visit. */
-.ink-in .shot .sun-layer { animation: sun-rise 1100ms var(--ease-out) 150ms both; }
-.ink-in .shot .speed-layer { animation: print-in 500ms ease 900ms both; }
-@keyframes sun-rise { from { translate: 0 120px; } }
+.scene-art { display: block; width: 100%; height: 100%; }
+.scene .sky { fill: var(--sky); }
+.scene .sun { fill: var(--sun); }
+.scene .dots { fill: var(--accent); }
+.scene .sun-dots { opacity: 0.35; }
+.scene .speed { fill: var(--ink); opacity: 0.4; }
+.scene .face { fill: var(--face); }
+.scene .far-fill { fill: var(--far); }
+.scene .far-edge { fill: none; stroke: var(--ink); stroke-width: 2; }
+.scene .ink-fill { fill: var(--ink); }
+.scene .edge { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.scene .mull { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.scene .lit { fill: var(--lit); opacity: 0.85; }
+/* The first page of a visit, the sun clears the rooftops and the speed lines
+   print in after it. Once, then never again that visit. */
+.ink-in .scene .sun-layer { animation: sun-rise 1200ms var(--ease-out) 150ms both; }
+.ink-in .scene .speed-layer { animation: print-in 500ms ease 1000ms both; }
+@keyframes sun-rise { from { translate: 0 160px; } }
 @keyframes print-in { from { opacity: 0; } }
 
-/* Narration, lettered in a caption box pinned to the panel's corner and
-   hand-inked like the rest of the drawing */
-.caption-box {
+/* Captions. Over the scene, every block of words sits in a caption box, the
+   way narration sits on a comic page: paper, hand-inked, each set a hair off
+   true so they read as placed, not laid out. The words inside stay straight,
+   and stay on the column's text edge; the box hangs --bleed past it. */
+.has-scene .cap,
+.has-scene .intro > p,
+.has-scene .block,
+.has-scene .page-head,
+.has-scene main > .quiet {
+  position: relative;
+  isolation: isolate;
+  display: flow-root;   /* holds a note that opens between the lines */
+  margin-left: calc(-1 * var(--bleed));
+  margin-right: calc(-1 * var(--bleed));
+  padding: var(--s4) var(--bleed);
+}
+.has-scene .cap::before,
+.has-scene .intro > p::before,
+.has-scene .block::before,
+.has-scene .page-head::before,
+.has-scene main > .quiet::before,
+.has-scene .masthead .name::before,
+.cap-tag::before {
+  content: "";
   position: absolute;
-  top: var(--s3);
-  left: var(--s3);
+  inset: 0;
+  z-index: -1;
+  border: var(--rule) solid var(--ink);
+  background: var(--cap-fill);
+  filter: url(#ink);
+  transform: rotate(-0.3deg);
+}
+.has-scene .intro > p:nth-child(even)::before,
+.has-scene .block:nth-of-type(odd)::before { transform: rotate(0.35deg); }
+.has-scene .intro > p { padding-top: var(--s5); padding-bottom: var(--s5); }
+.has-scene .block { margin-top: var(--s12); }
+.has-scene .page-head { margin-bottom: var(--s8); }
+.has-scene main > .quiet { color: var(--text); }
+
+/* The title caption: the name and role, small and tight, like the box that
+   names the place and time at the top of a page. Other pages letter the
+   name the same way, and it glides between them. */
+.has-scene .cap-title {
+  display: table;
+  margin-left: calc(-1 * var(--s3));
+  padding: var(--s2) var(--s3);
+}
+.has-scene .cap-title .intro-role { margin: 0; }
+.has-scene .masthead .name {
+  position: relative;
+  isolation: isolate;
+  margin-left: calc(-1 * var(--s3));
+  padding: var(--s2) var(--s3);
+}
+.has-scene .intro { position: relative; margin-top: var(--s10); }
+
+/* Narration, lettered in a yellow caption pinned over the first box's corner */
+.cap-tag {
+  position: absolute;
+  top: -14px;
+  left: calc(var(--s3) - var(--bleed));
+  z-index: 1;
+  margin: 0;
   padding: 2px var(--s2);
   color: var(--ink);
   font-size: 14px;
@@ -291,15 +347,7 @@ kbd {
   line-height: 20px;
   isolation: isolate;
 }
-.caption-box::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border: var(--rule) solid var(--ink);
-  background: var(--caption);
-  filter: url(#ink);
-}
+.cap-tag::before { background: var(--caption); transform: rotate(-1.2deg); }
 
 /* Notes. Every dotted phrase carries one, and it opens as close to the phrase
    as the window allows (static/js/terms.js decides which):
@@ -371,7 +419,7 @@ main { transition: transform 280ms var(--ease-in-out); }
 .note-inner { display: block; padding: var(--s10) var(--s3) var(--s4); }  /* room above for the tail, and around for the drawn outline */
 
 @media (prefers-reduced-motion: reduce) {
-  main, .note, .note-inline, .shot .layer { transition: none; }
+  main, .note, .note-inline { transition: none; }
   .note-body, .note.is-open .note-body { transform: none; transition: opacity 150ms ease; }
 }
 
@@ -578,8 +626,7 @@ pre.z-code { color: var(--ink); background: var(--code-bg); }
   :root { --top: var(--s12); --section: var(--s12); --end: var(--s24); }
   .masthead { margin-bottom: var(--s12); }
   .intro > p { font-size: 18px; line-height: 28px; }
-  .shot-panel { margin-bottom: var(--s6); }
-  .caption-box { top: var(--s2); left: var(--s2); font-size: 13px; line-height: 16px; }
+  .has-scene .intro > p { padding-top: var(--s4); padding-bottom: var(--s4); }
   .page-head { margin-bottom: var(--s8); }
   .title { font-size: 24px; line-height: 28px; }
   .prose { font-size: 16px; line-height: 24px; }
@@ -592,13 +639,14 @@ pre.z-code { color: var(--ink); background: var(--code-bg); }
 }
 
 /* Between pages: a panel cut. The next page wipes in over the last one from
-   the left, like the eye moving to the next panel, and the name holds still
-   through it. Browsers without cross-document view transitions simply load
+   the left, like the eye moving to the next panel, and the name glides to
+   its new place. Browsers without cross-document view transitions simply load
    the page. */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
 ::view-transition-new(root) { animation: 320ms var(--ease-out) both panel-in; mix-blend-mode: normal; }
-::view-transition-group(site-name) { animation-duration: 0s; }
+/* The name glides from the homepage's title caption to the masthead */
+::view-transition-group(site-name) { animation-duration: 320ms; animation-timing-function: var(--ease-in-out); }
 @keyframes panel-in { from { clip-path: inset(0 100% 0 0); } }
 
 /* Sound effect. Lettered, not typed: heavy italic, tilted off the grid, in a
@@ -631,6 +679,6 @@ pre.z-code { color: var(--ink); background: var(--code-bg); }
 @keyframes sfx-pop { from { opacity: 0; transform: scale(0.6) rotate(-6deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ink-in .shot .sun-layer, .ink-in .shot .speed-layer, .sfx { animation: none; }
+  .ink-in .scene .sun-layer, .ink-in .scene .speed-layer, .sfx { animation: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
 }

@@ -1,15 +1,16 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
 {% block masthead %}{% endblock masthead %}
+{% block body_attrs %} class="has-scene"{% endblock body_attrs %}
+{% block scene %}<div class="scene">{% include "partials/scene.html" %}</div>{% endblock scene %}
 {% block content %}
 <section class="lead">
-  <h1 class="intro-name">{{ config.extra.name }}</h1>
-  <p class="intro-role">Software engineer</p>
-  <figure class="shot-panel">
-    {% include "partials/shot.html" %}
-    <figcaption class="caption-box">Meanwhile, in production…</figcaption>
-  </figure>
+  <header class="cap cap-title">
+    <h1 class="intro-name">{{ config.extra.name }}</h1>
+    <p class="intro-role">Software engineer</p>
+  </header>
   <div class="intro">
+  <div class="cap-tag">Meanwhile, in production…</div>
   {{ section.content | safe }}
   </div>
 </section>
@@ -55,5 +56,4 @@
 
 {{ m::elsewhere(links=config.extra.links, resume=config.extra.resume) }}
 <script src="{{ get_url(path='js/terms.js', cachebust=true) | safe }}" defer></script>
-<script src="{{ get_url(path='js/shot.js', cachebust=true) | safe }}" defer></script>
 {% endblock content %}

@@ -1,6 +1,28 @@
 # Design decisions: the comic-style site
 
-The site now reads as a quiet comic page drawn by hand: newsprint paper, an illustrated establishing shot at the top, lettered section labels over a swipe of yellow brush, and drawn speech balloons for the intro's notes. Everything below is a taste or judgment call, with the options weighed and why one won. Each is meant to be easy to overrule on its own.
+The homepage is now a drawn comic scene: a city seen from street level fills the window behind the page, and the words sit over it in hand-inked caption boxes, with drawn speech balloons for the intro's notes. Posts stay quiet newsprint for reading. Everything below is a taste or judgment call, with the options weighed and why one won. Each is meant to be easy to overrule on its own.
+
+## Round 3: the whole page is the scene
+
+Your note on round 2: make the whole page a drawn comic scene. What changed:
+
+- **The drawing moved from a panel at the top to behind the whole homepage.** The city stays put and fills the window from the bottom up: towers lean in from both sides, a far skyline sits low between them, and the sun (a moon at night) hangs at the top. The middle stays open sky, because that is where the words go. Made by `bin/draw-scene` into `templates/partials/scene.html`, about 12 KB.
+- **The words sit in caption boxes over it.** Name and role in a small title caption, each intro paragraph in its own narration box, and Writing, Projects and Elsewhere each in a box. Paper fill, hand-inked edges, each set a hair off true so they read as placed by hand. The text inside stays straight and on the column's edge.
+- **"Meanwhile, in production…"** is now a yellow caption pinned over the corner of the first narration box.
+- **Balloons open over the art**, in the margin beside the boxes, so a note now visibly speaks from inside the scene.
+- **Where the scene appears:** the homepage, the Writing list and the 404. Posts stay plain newsprint, because long reading in caption boxes over a drawing is tiring.
+- **The name glides** from the homepage's title caption into the masthead when you open a post, instead of jumping.
+
+Options considered:
+
+- **Chosen: one fixed scene, words in captions.** Every screen of the homepage is a comic panel, and the drawing never competes with a sentence because every sentence sits on paper.
+- **A tall scene that scrolls with the page** (sky at the top, street at the bottom): a nice descent, but the art behind any given paragraph would change as you scroll, and the drawing would have to be several screens tall.
+- **A grid of drawn panels, one per section**: the most like a printed page, but it needs a different drawing for every section, and the reading order gets harder on phones.
+- **Words directly on the art with no boxes**: the cleanest look, but unreadable wherever a tower crosses a line of text.
+
+Dropped from round 2: the mouse parallax. Moving a full-window drawing with a wobble filter is heavy for the browser, and with the whole page as the scene it would move behind every line you read. The sun still rises once per visit.
+
+The round 2 version (drawn panel at the top, quiet page below) is the previous commit on this branch if you want to go back.
 
 ## Round 2: less boxy, more comic art
 
@@ -8,7 +30,7 @@ Your note on round 1: the direction and the dots were right, but it felt like bo
 
 | Round 1 | Round 2 | Why |
 |---|---|---|
-| An inked box around the intro (the "splash panel") | A drawn establishing shot above the intro: a city from street level, towers leaning in toward a halftone sun | A box only says "panel". A drawing says "comic". It's the one picture on the page, the way a splash page opens a comic |
+| An inked box around the intro (the "splash panel") | A drawn establishing shot above the intro: a city from street level, towers leaning in toward a halftone sun (round 3 moved it behind the whole page) | A box only says "panel". A drawing says "comic". It's the one picture on the page, the way a splash page opens a comic |
 | Ruled 1.5px lines | Hand-inked lines: an SVG wobble filter on the drawing, the balloons and the caption box | Nothing in comic art is ruled; a slight waver is what makes a line read as drawn |
 | Balloons: rounded rectangles with a square tail | Balloons are drawn: an irregular rounded oval traced around the words, with one curved tail that ends on the phrase (or two puffs for a thought) | The rectangle was the boxiest thing on the page |
 | Section labels in bordered yellow boxes | Labels lettered in heavy italic over a ragged swipe of yellow brush | Same caption color, no box |
@@ -22,7 +44,7 @@ Options considered for the art itself, in order of how far they go:
 - **Chosen: one drawn establishing shot** plus hand-inked UI. One picture carries the "art" read, and the rest of the page stays quiet so reading isn't harmed.
 - **Illustrated page** (drawn figures, several panels, art behind text): the most "comic", but it fights reading, and a drawn character of you would be hard to get right in code and easy to get wrong.
 
-The shot is original: a generic city, not any real skyline, no characters. It's code, not an image: `bin/draw-shot` writes `templates/partials/shot.html`, so the colors follow light and dark mode and you can change the buildings or the sun by editing the script.
+The drawing is original: a generic city, not any real skyline, no characters. It's code, not an image (now `bin/draw-scene`), so the colors follow light and dark mode and you can change the buildings or the sun by editing the script.
 
 Original work only. The look borrows the comic medium (panels, ink, halftone, balloons, captions, sound effects), never Marvel's logo, characters, trade dress or any specific artwork.
 
@@ -40,7 +62,8 @@ Original work only. The look borrows the comic medium (panels, ink, halftone, ba
 
 **Chose: map each existing element to the comic convention that means the same thing.**
 
-- **Top of the page → establishing shot.** Comics open a scene with a wide shot of where we are, captioned. Here it's a city at street level, captioned "Meanwhile, in production…", which sets up the intro's first line about the work.
+- **The page → the scene.** Comics open with a wide shot of where we are, captioned. Here it's a city at street level behind the whole homepage, with "Meanwhile, in production…" setting up the intro's first line about the work.
+- **Paragraphs and sections → caption boxes.** Round 3: every block of words sits on paper over the drawing, the way narration does on a comic page.
 - **Notes → speech balloons.** A note is extra words about a phrase; a balloon is words attached to something by a tail.
 - **Section labels → lettered captions.** Labels are narration ("Writing", "Projects"), and captions are where comics narrate. Round 2 drops the box and keeps the yellow, as a brush swipe.
 - **Empty state → "Next issue:".** The comic's own promise of what comes next.
@@ -110,7 +133,7 @@ Original work only. The look borrows the comic medium (panels, ink, halftone, ba
 Each one is small and has a reason. All respect `prefers-reduced-motion`.
 
 - **Balloons grow out of their tails.** They scale from 0.96 at the tail's corner with the existing ease-out, so they appear to come from the phrase. Considered a bouncy spring pop (too toy-like) and a plain fade (loses the sense of origin).
-- **The city has depth.** With a mouse over the drawing, the eye moves a few pixels and near towers shift more than far ones. Nothing moves on its own, touch leaves it still, and it settles back when you leave. Considered: scroll-linked parallax (moves while you're trying to read), none (the drawing would feel like a flat image).
+- **The city had depth (round 2 only).** With a mouse over the drawing, near towers shifted more than far ones. Dropped in round 3, when the drawing became the whole page (see Round 3).
 - **The sun rises once per visit.** On the first homepage view of a visit, the sun clears the rooftops and the speed lines print in after it. Once only, so it's a greeting, not a ritual. Round 1 inked the box's outline instead.
 - **Rows print halftone on hover.** Dots gather on the far side of the row, arriving instantly and fading on the way out, like the old plate. Pressing sets the row down 1px, like a stamp. Round 1 also drew a border; dropped as boxy.
 - **Links ink in on hover.** The underline turns red and gets a touch heavier, as if the pen pressed harder. Considered a hand-drawn wavy underline (charming, but noisy across a paragraph of links).
@@ -121,7 +144,7 @@ Each one is small and has a reason. All respect `prefers-reduced-motion`.
 ## 10. What stayed the same
 
 - One column, the 4px rhythm, the type scale, the text edge, the note logic (margin, aside, between the lines), keyboard and Escape handling, and focus rings.
-- No new dependencies, fonts, image files or build steps. The drawing is inline SVG (about 9 KB) made once by a script you run by hand.
+- No new dependencies, fonts, image files or build steps. The drawing is inline SVG (about 12 KB) made once by a script you run by hand.
 
 ## 11. How the decision log itself is kept
 

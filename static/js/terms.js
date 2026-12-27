@@ -14,8 +14,6 @@
   var lead = document.querySelector(".lead");
   var column = document.querySelector("main");
   var terms = Array.prototype.slice.call(document.querySelectorAll(".term"));
-  // The splash panel has been inked for this visit (see base.html)
-  try { sessionStorage.setItem("inked", "1"); } catch (e) {}
   if (!lead || !column || !terms.length) return;
 
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
