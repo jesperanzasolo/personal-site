@@ -16,6 +16,6 @@
 </section>
 {%- endfor %}
 {%- else %}
-<p class="quiet"><span class="meanwhile">Meanwhile</span> the first post is still being inked. Subscribe with <a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a> to get it.</p>
+<p class="quiet"><span class="next-issue">Next issue:</span> the first post. Subscribe with <a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a> to get it.</p>
 {%- endif %}
 {% endblock content %}

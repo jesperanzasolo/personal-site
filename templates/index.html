@@ -5,7 +5,11 @@
 <section class="lead">
   <h1 class="intro-name">{{ config.extra.name }}</h1>
   <p class="intro-role">Software engineer</p>
-  <div class="splash">
+  <figure class="shot-panel">
+    {% include "partials/shot.html" %}
+    <figcaption class="caption-box">Meanwhile, in production…</figcaption>
+  </figure>
+  <div class="intro">
   {{ section.content | safe }}
   </div>
 </section>
@@ -19,7 +23,7 @@
   <p class="after"><a href="{{ posts.permalink | safe }}">All {{ posts.pages | length }} posts</a></p>
   {%- endif %}
   {%- else %}
-  <p class="quiet"><span class="meanwhile">Meanwhile</span> the first post is still being inked. Subscribe with <a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a> to get it.</p>
+  <p class="quiet"><span class="next-issue">Next issue:</span> the first post. Subscribe with <a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a> to get it.</p>
   {%- endif %}
 </section>
 
@@ -51,4 +55,5 @@
 
 {{ m::elsewhere(links=config.extra.links, resume=config.extra.resume) }}
 <script src="{{ get_url(path='js/terms.js', cachebust=true) | safe }}" defer></script>
+<script src="{{ get_url(path='js/shot.js', cachebust=true) | safe }}" defer></script>
 {% endblock content %}
