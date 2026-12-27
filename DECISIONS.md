@@ -1,6 +1,47 @@
 # Design decisions: the comic-style site
 
-The homepage is now a drawn comic scene: a city seen from street level fills the window behind the page, and the words sit over it in hand-inked caption boxes, with drawn speech balloons for the intro's notes. Posts stay quiet newsprint for reading. Everything below is a taste or judgment call, with the options weighed and why one won. Each is meant to be easy to overrule on its own.
+The homepage is now a comic page: nine drawn panels that tell the intro as a story, with every word lettered over the art in captions and balloons. The other pages sit over a drawn city, with posts on a plain sheet of paper for reading. Everything below is a taste or judgment call, with the options weighed and why one won. Each is meant to be easy to overrule on its own.
+
+## Round 4: a comic, not a website dressed as one
+
+Your note on round 3: reimagine the site as a comic entirely, immersed. Round 3 was still a web page (a column of boxes) with a picture behind it. Round 4 throws the column away on the homepage and lays it out as a comic page.
+
+**The page, panel by panel** (left to right, top to bottom):
+
+| Panel | What's drawn | Words |
+|---|---|---|
+| 1. Splash | The city from street level, towers leaning in toward a halftone sun | Lettered across the sky: "Meanwhile, in production…" |
+| 2. Desk at night | You from behind, at a desk, rim-lit by a monitor showing a memory graph; the city in the window, coffee steaming | The first intro paragraph, and a yellow character caption naming you (the page's h1) |
+| 3. The screen, close | The memory graph filling the panel, labels, a cursor | No caption, a silent beat. "tik tik tik" lettered in the corner |
+| 4. Cinema | An audience from behind, a projector beam, a top hat and fanned cards on screen (a nod to The Prestige without drawing anything from it) | The second paragraph |
+| 5. Goal | A ball in flight toward a net, crowd in halftone | None until you play it |
+| 6. Flashback | A fan of ranked recommendation cards, the top one starred, a rank arrow | The third paragraph. Comics mark flashbacks with a different border, so this panel's is rounded and doubled |
+| 7. Newsstand | A rack of comic covers, one blank | Writing, with "Next issue: the first post" until you publish |
+| 8. Workbench | Stacked crates (Rust's packages are crates), a stopwatch, a gear | Projects and open source |
+| 9. Rooftop | Night, a water tower, an antenna sending a signal, a moon | Elsewhere links, and "To be continued…" |
+
+**Interactions.** Each one comes from the drawing, not from UI:
+
+- **Panels ink themselves as you scroll to them.** Lines draw on, then the color prints in behind them, then the captions settle. Once per panel.
+- **Panels play.** With a mouse, hover; on a phone, tap. The memory graph lights up node by node, the projector flickers, the stopwatch runs and the gear turns, the antenna's signal pulses, the coffee steams. The goal panel is a real button (keyboard too): the ball flies into the net, the net bulges, and "Goal!" bursts in.
+- **Balloons** for the dotted phrases now always open between the lines, inside the caption, since panels have no margin beside them.
+
+**Options considered:**
+
+- **Chosen: one comic page in a panel grid**, read in the order you'd read the old page. Every sentence of your intro is kept as written, just split across panels.
+- **A vertical scroll comic** (one tall strip, panel after panel, like a phone comic): very immersive on a phone, but on a laptop it wastes the width and turns a one-screen intro into a long scroll.
+- **A cover plus pages you turn**: the most "comic book", but it hides content behind clicks, and nobody wants to page through a personal site.
+- **Drawing a recognizable you**: left out. You're shown from behind, in silhouette, which is how comics introduce a character anyway and avoids a likeness that's slightly wrong.
+
+**Judgment calls inside it:**
+
+- **Your name is the character caption, not a giant title.** You asked for no logo; a huge lettered name across the splash would be one. The splash gets the narration line instead.
+- **Real text everywhere.** All words are HTML over the drawings, so they're selectable, searchable and read by screen readers; the drawings are marked decorative.
+- **Silhouettes and the movie screen keep their values in dark mode**, so the figure stays a dark shape against a lit window, and the screen stays bright in a dark room.
+- **The rest of the site** (Writing list, posts, 404) sits over the round 3 city, with each post on one straight sheet of paper so long reading stays calm.
+- **Reduced motion:** every panel shows fully inked, and nothing animates or flies.
+
+The drawings come from `bin/draw-comic` (about 45 KB of inline SVG for all nine panels). Rounds 2 and 3 are earlier commits on this branch.
 
 ## Round 3: the whole page is the scene
 

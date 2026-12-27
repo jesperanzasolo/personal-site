@@ -285,6 +285,7 @@ kbd {
 .has-scene .intro > p,
 .has-scene .block,
 .has-scene .page-head,
+.has-scene article,
 .has-scene main > .quiet {
   position: relative;
   isolation: isolate;
@@ -297,6 +298,7 @@ kbd {
 .has-scene .intro > p::before,
 .has-scene .block::before,
 .has-scene .page-head::before,
+.has-scene article::before,
 .has-scene main > .quiet::before,
 .has-scene .masthead .name::before,
 .cap-tag::before {
@@ -314,6 +316,12 @@ kbd {
 .has-scene .intro > p { padding-top: var(--s5); padding-bottom: var(--s5); }
 .has-scene .block { margin-top: var(--s12); }
 .has-scene .page-head { margin-bottom: var(--s8); }
+/* A post is a text page: one sheet of paper laid over the scene, set straight
+   so long reading stays calm. Its header is part of the sheet. */
+.has-scene article { padding: var(--s8) var(--bleed) var(--s10); }
+.has-scene article::before { transform: none; }
+.has-scene article .page-head { margin: 0 0 var(--s8); padding: 0; }
+.has-scene article .page-head::before { content: none; }
 .has-scene main > .quiet { color: var(--text); }
 
 /* The title caption: the name and role, small and tight, like the box that
@@ -348,6 +356,259 @@ kbd {
   isolation: isolate;
 }
 .cap-tag::before { background: var(--caption); transform: rotate(-1.2deg); }
+
+/* ------------------------------------------------------------------------
+   The comic. The homepage is one comic page: a grid of drawn panels that tell
+   the intro as a story, with every word lettered over the art in captions.
+   Drawings are inline SVG from bin/draw-comic (templates/partials/comic/);
+   their inks are the classes below, so they follow light and dark mode.
+   Behaviour is static/js/comic.js.
+   ------------------------------------------------------------------------ */
+.has-comic { max-width: calc(1180px + 2 * var(--pad)); }
+.comic {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--s4);
+  padding-top: var(--s8);
+  /* inks for the drawings */
+  --sil: #141210;          /* silhouettes stay dark in both modes */
+  --light: #FFFDF8;        /* a lit movie screen stays bright in both modes */
+  --screen: #16203F;       /* a monitor at night */
+  --wall: var(--hover);
+  --sky: var(--bg);
+  --face: var(--raised);
+  --sun: var(--caption-bright);
+}
+@media (prefers-color-scheme: dark) {
+  .comic { --sil: #060606; --light: #EDE7DA; --screen: #0B1024; --sky: var(--raised); --face: var(--bg); }
+}
+
+/* A panel: the drawing fills it, cut to fit the panel's shape, and the words
+   sit on top. Its frame is one heavy hand-inked line. */
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--face);
+}
+.panel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 3px solid var(--ink);
+  filter: url(#ink);
+  pointer-events: none;
+}
+.art { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1;
+  gap: var(--s3);
+  padding: var(--s4);
+}
+
+/* The page's layout, read left to right, top to bottom */
+.p-splash { grid-column: 1 / -1; aspect-ratio: 1600 / 600; }
+.p-desk   { grid-column: span 7; min-height: 480px; }
+.p-screen { grid-column: span 5; }
+.p-cinema { grid-column: span 5; min-height: 420px; }
+.p-goal   { grid-column: span 7; }
+.p-flash  { grid-column: 1 / -1; min-height: 300px; }
+.p-news   { grid-column: span 6; min-height: 440px; }
+.p-bench  { grid-column: span 6; }
+.p-roof   { grid-column: 1 / -1; min-height: 300px; }
+
+/* Flashbacks get the comic's other border: rounded, doubled */
+.p-flash::after { border: 7px double var(--ink); border-radius: 28px; }
+.p-flash { border-radius: 28px; }
+
+/* Inks */
+.art .k-ink { fill: var(--ink); }
+.art .k-paper { fill: var(--face); }
+.art .k-sky { fill: var(--sky); }
+.art .k-wall { fill: var(--wall); }
+.art .k-yel { fill: var(--sun); }
+.art .k-red { fill: var(--accent); }
+.art .k-blue { fill: var(--code-kw); }
+.art .k-screen { fill: var(--screen); }
+.art .k-sil { fill: var(--sil); }
+.art .k-light { fill: var(--light); }
+.art .ln { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.art .ln.thin { stroke-width: 1.7; }
+.art .ln.heavy { stroke-width: 5; }
+.art .net-mesh { stroke-width: 1.4; }
+.art .post-fill { fill: none; stroke: var(--face); stroke-width: 14; }
+.art .on-night { stroke: var(--light); }
+.art .wave-line { stroke: var(--sun); }
+.art .rim { fill: none; stroke: var(--sun); stroke-width: 6; stroke-linecap: round; }
+.art .rim.thin { stroke-width: 2; }
+.art .speed { opacity: 0.4; }
+.art .graph-edge { fill: none; stroke: var(--sun); stroke-width: 2; opacity: 0.6; }
+.art .scan { fill: none; stroke: #000; stroke-width: 3; opacity: 0.15; }
+.art .beam { opacity: 0.6; }
+.art .hand { filter: url(#c-ink); }
+
+/* Captions over the art. Paper, hand-inked, set a hair off true. */
+.comic .cap {
+  position: relative;
+  isolation: isolate;
+  display: flow-root;   /* holds a note that opens between the lines */
+  max-width: 34em;
+  padding: var(--s3) var(--s4);
+  color: var(--ink);
+}
+.comic .cap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 2px solid var(--ink);
+  background: var(--cap-fill);
+  filter: url(#ink);
+  transform: rotate(-0.4deg);
+}
+.comic .cap > p { font-size: 18px; font-weight: 450; line-height: 28px; letter-spacing: -0.01em; text-wrap: pretty; }
+.comic .cap.block { margin: 0; width: min(100%, 30em); }
+.comic .cap.block::before { transform: rotate(0.3deg); }
+.comic .cap .label { margin-bottom: var(--s3); }
+.comic .cap .rows { margin: calc(-1 * var(--s2)) 0; }
+.comic .cap .row { margin: 0 calc(-1 * var(--s3)); padding: var(--s2) var(--s3); }
+.p-desk .words > .cap:first-child { max-width: min(100%, 30em); }
+/* The newsstand and workbench keep their props clear of the caption */
+.p-news .cap.block, .p-bench .cap.block { width: min(100%, 23em); }
+
+/* The character caption: who's in the panel, pointing at them */
+.cap-who {
+  margin-top: auto;
+  margin-left: 22%;
+  padding: var(--s2) var(--s3) !important;
+}
+.cap-who::before { background: var(--caption) !important; transform: rotate(-1.4deg) !important; }
+.cap-who .intro-name { font-size: 16px; font-style: italic; font-weight: 800; line-height: 20px; }
+.cap-who .intro-role { margin: 0; color: var(--ink); }
+.cap-who::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  width: 34px;
+  border-top: 2px solid var(--ink);
+  transform: rotate(-24deg);
+  transform-origin: 0 0;
+}
+
+/* Lettering: words drawn into the art rather than set in a box */
+.lettering, .sfx-type, .to-be-continued {
+  position: absolute;
+  margin: 0;
+  color: var(--ink);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 0 var(--face), 2px 2px 0 var(--face), -2px -2px 0 var(--face), 2px -2px 0 var(--face), -2px 2px 0 var(--face), 0 3px 0 var(--face), 3px 0 0 var(--face), 0 -3px 0 var(--face), -3px 0 0 var(--face);
+}
+.lettering {
+  top: var(--s5);
+  left: var(--s6);
+  font-size: clamp(26px, 4.4vw, 52px);
+  line-height: 1.05;
+  transform: rotate(-2deg);
+}
+.sfx-type {
+  right: var(--s6);
+  bottom: var(--s5);
+  color: var(--sun);
+  font-size: 22px;
+  text-shadow: none;
+  transform: rotate(-6deg);
+  opacity: 0.9;
+}
+.to-be-continued {
+  position: static;
+  margin-top: auto;
+  align-self: flex-end;
+  padding: 2px var(--s2);
+  background: var(--caption);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  text-shadow: none;
+  transform: rotate(-1.5deg);
+}
+.p-roof .label { color: var(--ink); }
+
+/* ---- Inking: lines draw on and color prints in, once per panel ---- */
+.art .draw { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1100ms var(--ease-out); }
+.art > * { transition: opacity 700ms ease 150ms; }
+.js .panel:not(.is-inked) .draw { stroke-dashoffset: 1; transition: none; }
+.js .panel:not(.is-inked) .art > :not(.hand):not(g) { opacity: 0.08; transition: none; }
+.js .panel:not(.is-inked) .words { opacity: 0; transform: translateY(6px); }
+.words { transition: opacity 400ms ease 500ms, transform 500ms var(--ease-out) 500ms; }
+
+/* ---- Play: hover with a mouse, or tap (.is-playing) ---- */
+.play { cursor: pointer; }
+.p-goal:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 0; }
+/* The screen: memories light up across the graph */
+@keyframes node-flash { 40% { fill: var(--accent); r: 16px; } }
+.p-screen.is-playing .node { animation: node-flash 700ms ease calc(var(--i) * 70ms) both; }
+/* The cinema: the projector flickers */
+@keyframes flicker { 0%, 100% { opacity: 1; } 30% { opacity: 0.55; } 60% { opacity: 0.85; } }
+.p-cinema.is-playing .film, .p-cinema.is-playing .beam { animation: flicker 420ms steps(3) 2; }
+/* The goal: the ball flies into the net, the net bulges, the crowd shouts */
+.art .ball { transition: transform 520ms cubic-bezier(0.5, 0, 0.75, 0); }
+.art .ball-trail { transition: opacity 200ms ease; }
+.art .net { transition: transform 300ms var(--ease-out) 380ms; }
+.p-goal.is-playing .ball { transform: translate(470px, -110px) scale(0.62); }
+.p-goal.is-playing .ball-trail { opacity: 0; }
+.p-goal.is-playing .net { transform: translateX(14px); }
+.sfx-goal { position: absolute; top: var(--s4); left: var(--s5); margin: 0; transform: scale(0) rotate(-12deg); transition: transform 260ms var(--ease-out); animation: none; }
+.p-goal.is-playing .sfx-goal { transform: scale(1) rotate(-8deg); transition-delay: 480ms; }
+/* The workbench: the stopwatch runs, the gear turns */
+.art .hand-sweep, .art .gear { transition: transform 1600ms var(--ease-in-out); }
+.art .hand-sweep { transform-origin: 520px 430px; }
+.art .gear { transform-origin: 150px 560px; }
+.p-bench.is-playing .hand-sweep { transform: rotate(360deg); }
+.p-bench.is-playing .gear { transform: rotate(-90deg); }
+/* The rooftop: the signal goes out */
+@keyframes wave { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+.p-roof.is-playing .wave { animation: wave 900ms ease calc(var(--i) * 180ms) 3; }
+/* The desk: the coffee steams */
+@keyframes steam { 50% { transform: translateY(-8px); opacity: 0.5; } }
+.p-desk:hover .steam { animation: steam 1400ms ease-in-out infinite; }
+@media (hover: hover) and (pointer: fine) {
+  .p-screen:hover .node { animation: node-flash 700ms ease calc(var(--i) * 70ms) both; }
+  .p-cinema:hover .film, .p-cinema:hover .beam { animation: flicker 420ms steps(3) 2; }
+  .p-bench:hover .hand-sweep { transform: rotate(360deg); }
+  .p-bench:hover .gear { transform: rotate(-90deg); }
+  .p-roof:hover .wave { animation: wave 900ms ease calc(var(--i) * 180ms) 3; }
+}
+
+@media (max-width: 760px) {
+  .comic { gap: var(--s3); padding-top: var(--s6); }
+  .p-splash { aspect-ratio: 4 / 3; }
+  .p-desk, .p-screen, .p-cinema, .p-goal, .p-flash, .p-news, .p-bench, .p-roof { grid-column: 1 / -1; }
+  .p-desk { min-height: 560px; }
+  .p-screen { aspect-ratio: 1; }
+  .p-goal { aspect-ratio: 16 / 10; }
+  .p-cinema, .p-news, .p-bench { min-height: 0; }
+  .p-news .words, .p-bench .words, .p-cinema .words { min-height: 380px; }
+  .comic .cap > p { font-size: 17px; line-height: 26px; }
+  .cap-who { margin-left: 0; }
+  .cap-who::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art .draw, .art > *, .words, .art .ball, .art .net, .art .hand-sweep, .art .gear, .sfx-goal { transition: none !important; }
+  .p-screen .node, .p-cinema .film, .p-cinema .beam, .p-roof .wave, .p-desk .steam { animation: none !important; }
+}
 
 /* Notes. Every dotted phrase carries one, and it opens as close to the phrase
    as the window allows (static/js/terms.js decides which):

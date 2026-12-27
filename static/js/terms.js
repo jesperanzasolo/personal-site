@@ -244,7 +244,11 @@
   note.hidden = false;
   var gap = parseFloat(getComputedStyle(note).left) - lead.offsetWidth || 40;
   note.hidden = true;
+  // A page can ask for notes between the lines everywhere (the comic does,
+  // since its captions sit inside panels with no margin beside them)
+  var inlineOnly = lead.getAttribute("data-notes") === "inline";
   function tier() {
+    if (inlineOnly) return { name: "narrow" };
     // Space beside the centred column. The root's own box, not clientWidth,
     // so a reserved scrollbar gutter is not counted as room.
     var side = (document.documentElement.getBoundingClientRect().width - lead.offsetWidth) / 2;

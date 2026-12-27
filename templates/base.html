@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="{{ get_url(path='global.css', cachebust=true) | safe }}">
   {#- The scene's sun rises on the first page of a visit that shows the scene.
       Set before first paint so it never shows risen and then jumps. #}
-  <script>try{if(!sessionStorage.getItem("inked")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("ink-in");}catch(e){}addEventListener("DOMContentLoaded",function(){try{if(document.querySelector(".scene"))sessionStorage.setItem("inked","1");}catch(e){}});</script>
+  <script>document.documentElement.classList.add("js");try{if(!sessionStorage.getItem("inked")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("ink-in");}catch(e){}addEventListener("DOMContentLoaded",function(){try{if(document.querySelector(".scene"))sessionStorage.setItem("inked","1");}catch(e){}});</script>
   <meta name="theme-color" content="#FAF7F0" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0E0D0C" media="(prefers-color-scheme: dark)">
 </head>

@@ -1,59 +1,122 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
 {% block masthead %}{% endblock masthead %}
-{% block body_attrs %} class="has-scene"{% endblock body_attrs %}
-{% block scene %}<div class="scene">{% include "partials/scene.html" %}</div>{% endblock scene %}
+{% block body_attrs %} class="has-comic"{% endblock body_attrs %}
 {% block content %}
-<section class="lead">
-  <header class="cap cap-title">
-    <h1 class="intro-name">{{ config.extra.name }}</h1>
-    <p class="intro-role">Software engineer</p>
-  </header>
-  <div class="intro">
-  <div class="cap-tag">Meanwhile, in production…</div>
-  {{ section.content | safe }}
-  </div>
-</section>
+{#- The homepage is one comic page. Each panel is a drawing (bin/draw-comic)
+    with the page's words lettered over it in captions, so every word is
+    still real text. The intro's three paragraphs are split across panels. #}
+{% include "partials/comic/defs.html" %}
+{%- set paras = section.content | split(pat="</p>") %}
+{%- set posts = get_section(path="posts/_index.md") %}
+<div class="comic lead" data-notes="inline">
 
-{% set posts = get_section(path="posts/_index.md") %}
-<section class="block">
-  <h2 class="label"><a href="{{ posts.permalink | safe }}">Writing</a></h2>
-  {%- if posts.pages | length > 0 %}
-  {{ m::post_rows(pages=posts.pages | slice(end=6)) }}
-  {%- if posts.pages | length > 6 %}
-  <p class="after"><a href="{{ posts.permalink | safe }}">All {{ posts.pages | length }} posts</a></p>
-  {%- endif %}
-  {%- else %}
-  <p class="quiet"><span class="next-issue">Next issue:</span> the first post. Subscribe with <a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a> to get it.</p>
-  {%- endif %}
-</section>
+  <section class="panel p-splash">
+    {% include "partials/comic/splash.html" %}
+    <p class="lettering" aria-hidden="true">Meanwhile, in production…</p>
+  </section>
 
-<section class="block">
-  <h2 class="label">Projects</h2>
-  <ul class="rows">
-    {%- for p in section.extra.projects %}
-    <li>
-      <a class="row" href="{{ p.url | safe }}">
-        <span class="row-main">
-          <span class="row-title">{{ p.name }}</span>
-          <span class="row-desc">{{ p.description }}</span>
-        </span>
-      </a>
-    </li>
-    {%- endfor %}
-    {%- if section.extra.open_source %}
-    <li>
-      <div class="row is-static">
-        <span class="row-main">
-          <span class="row-title">Open source</span>
-          <span class="row-desc">Contributions to {% for o in section.extra.open_source %}{% if loop.last and not loop.first %}and {% endif %}<a href="{{ o.url | safe }}">{{ o.name }}</a>{% if not loop.last %}{% if section.extra.open_source | length > 2 %}, {% else %} {% endif %}{% endif %}{% endfor %}</span>
-        </span>
+  <section class="panel p-desk">
+    {% include "partials/comic/desk.html" %}
+    <div class="words">
+      <div class="cap">{{ paras | nth(n=0) | safe }}</p></div>
+      <header class="cap cap-who">
+        <h1 class="intro-name">{{ config.extra.name }}</h1>
+        <p class="intro-role">Software engineer</p>
+      </header>
+    </div>
+  </section>
+
+  <section class="panel p-screen play" aria-hidden="true">
+    {% include "partials/comic/screen.html" %}
+    <p class="sfx-type">tik tik tik</p>
+  </section>
+
+  <section class="panel p-cinema play">
+    {% include "partials/comic/cinema.html" %}
+    <div class="words">
+      <div class="cap">{{ paras | nth(n=1) | safe }}</p></div>
+    </div>
+  </section>
+
+  <section class="panel p-goal play" role="button" tabindex="0" aria-label="Take the shot" aria-pressed="false">
+    {% include "partials/comic/goal.html" %}
+    <p class="sfx sfx-goal" aria-hidden="true"><span>Goal!</span></p>
+  </section>
+
+  <section class="panel p-flash">
+    {% include "partials/comic/flashback.html" %}
+    <div class="words">
+      <div class="cap">{{ paras | nth(n=2) | safe }}</p></div>
+    </div>
+  </section>
+
+  <section class="panel p-news">
+    {% include "partials/comic/newsstand.html" %}
+    <div class="words">
+      <div class="cap block">
+        <h2 class="label"><a href="{{ posts.permalink | safe }}">Writing</a></h2>
+        {%- if posts.pages | length > 0 %}
+        {{ m::post_rows(pages=posts.pages | slice(end=4)) }}
+        {%- if posts.pages | length > 4 %}
+        <p class="after"><a href="{{ posts.permalink | safe }}">All {{ posts.pages | length }} posts</a></p>
+        {%- endif %}
+        {%- else %}
+        <p class="quiet"><span class="next-issue">Next issue:</span> the first post. Subscribe with <a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a> to get it.</p>
+        {%- endif %}
       </div>
-    </li>
-    {%- endif %}
-  </ul>
-</section>
+    </div>
+  </section>
 
-{{ m::elsewhere(links=config.extra.links, resume=config.extra.resume) }}
+  <section class="panel p-bench play">
+    {% include "partials/comic/workbench.html" %}
+    <div class="words">
+      <div class="cap block">
+        <h2 class="label">Projects</h2>
+        <ul class="rows">
+          {%- for p in section.extra.projects %}
+          <li>
+            <a class="row" href="{{ p.url | safe }}">
+              <span class="row-main">
+                <span class="row-title">{{ p.name }}</span>
+                <span class="row-desc">{{ p.description }}</span>
+              </span>
+            </a>
+          </li>
+          {%- endfor %}
+          {%- if section.extra.open_source %}
+          <li>
+            <div class="row is-static">
+              <span class="row-main">
+                <span class="row-title">Open source</span>
+                <span class="row-desc">Contributions to {% for o in section.extra.open_source %}{% if loop.last and not loop.first %}and {% endif %}<a href="{{ o.url | safe }}">{{ o.name }}</a>{% if not loop.last %}{% if section.extra.open_source | length > 2 %}, {% else %} {% endif %}{% endif %}{% endfor %}</span>
+              </span>
+            </div>
+          </li>
+          {%- endif %}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel p-roof play">
+    {% include "partials/comic/rooftop.html" %}
+    <div class="words">
+      <div class="cap block">
+        <h2 class="label">Elsewhere</h2>
+        <ul class="inline-links">
+          {%- for link in config.extra.links %}
+          <li><a href="{{ link.url | safe }}" rel="me noopener">{{ link.name }}</a></li>
+          {%- endfor %}
+          <li><a href="{{ get_url(path=config.extra.resume) | safe }}">Resume</a></li>
+          <li><a href="{{ get_url(path='posts/atom.xml') | safe }}">RSS</a></li>
+        </ul>
+      </div>
+      <p class="to-be-continued">To be continued…</p>
+    </div>
+  </section>
+
+</div>
 <script src="{{ get_url(path='js/terms.js', cachebust=true) | safe }}" defer></script>
+<script src="{{ get_url(path='js/comic.js', cachebust=true) | safe }}" defer></script>
 {% endblock content %}

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% import "macros.html" as m %}
+{% block body_attrs %} class="has-scene"{% endblock body_attrs %}
+{% block scene %}<div class="scene">{% include "partials/scene.html" %}</div>{% endblock scene %}
 {% block content %}
 <article>
   <header class="page-head">

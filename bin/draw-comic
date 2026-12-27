@@ -1,0 +1,334 @@
+#!/usr/bin/env python3
+"""Draws the homepage's comic: one SVG per panel, written to
+templates/partials/comic/<panel>.html, plus defs.html (the halftone screens
+and the hand-inked line filter that every panel shares).
+
+Everything is drawn with a small vocabulary: ink lines (stroked, hand-wobbled,
+and drawn on when the panel scrolls into view), flat fills, and halftone
+screens. Colors are CSS classes (k-*), so light and dark mode and the process
+colors live in global.css.
+
+Usage: bin/draw-comic [outdir]   (defaults to templates/partials/comic)
+Change a panel below and run it again rather than editing the output."""
+import math, os, random, sys
+
+OUT = sys.argv[1] if len(sys.argv) > 1 else "templates/partials/comic"
+random.seed(11)
+
+def f(v): return f"{v:.1f}"
+def pts(ps): return " ".join(f"{f(x)},{f(y)}" for x, y in ps)
+def c_(cls): return f' class="{cls}"' if cls else ""
+def poly(ps, cls, extra=""): return f'<polygon points="{pts(ps)}"{c_(cls)}{extra}/>'
+def path(d, cls, extra=""): return f'<path d="{d}"{c_(cls)}{extra}/>'
+def circ(cx, cy, r, cls, extra=""): return f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}"{c_(cls)}{extra}/>'
+def rect(x, y, w, h, cls, rx=0, extra=""):
+    return f'<rect x="{f(x)}" y="{f(y)}" width="{f(w)}" height="{f(h)}"{f" rx={chr(34)}{rx}{chr(34)}" if rx else ""}{c_(cls)}{extra}/>'
+def ink(d, w="", draw=True):
+    """A stroked ink line. `draw` lines are inked on when the panel appears."""
+    cls = "ln" + (f" {w}" if w else "") + (" draw" if draw else "")
+    return f'<path d="{d}" class="{cls}" pathLength="1"/>'
+def outline_rect(x, y, w, h): return f"M{f(x)},{f(y)}h{f(w)}v{f(h)}h{f(-w)}Z"
+def outline_poly(ps): return "M" + "L".join(f"{f(x)},{f(y)}" for x, y in ps) + "Z"
+def circle_d(cx, cy, r): return f"M{f(cx - r)},{f(cy)}a{f(r)},{f(r)} 0 1,0 {f(2 * r)},0a{f(r)},{f(r)} 0 1,0 {f(-2 * r)},0Z"
+def ring_d(cx, cy, r1, r2): return circle_d(cx, cy, r1) + circle_d(cx, cy, r2)
+def hand(body): return f'<g class="hand">{body}</g>'   # wobble filter group
+
+def svg(name, w, h, body, label):
+    return (f'<svg class="art art-{name}" viewBox="0 0 {w} {h}" preserveAspectRatio="xMidYMid slice" '
+            f'aria-hidden="true" focusable="false">{body}</svg>')
+
+def speed_lines(cx, cy, r0, r1, n, wmin=0.003, wmax=0.009, skip=None):
+    d = []
+    for k in range(n):
+        a = k / n * 2 * math.pi + random.uniform(-0.03, 0.03)
+        if skip and skip(a): continue
+        ra = random.uniform(r0, r0 * 1.3); w = random.uniform(wmin, wmax)
+        x0, y0 = cx + ra * math.cos(a), cy + ra * math.sin(a)
+        d.append(f"M{f(x0)},{f(y0)}L{f(cx + r1 * math.cos(a - w))},{f(cy + r1 * math.sin(a - w))}L{f(cx + r1 * math.cos(a + w))},{f(cy + r1 * math.sin(a + w))}Z")
+    return "".join(d)
+
+panels = {}
+
+# ---------------------------------------------------------------- 1. Splash
+def splash():
+    W, H = 1600, 700
+    VPX, VPY, GROUND = 800, -1700, H + 60
+    def xat(xb, y): return VPX + (xb - VPX) * (y - VPY) / (GROUND - VPY)
+    SX, SY, SR = 800, 215, 140
+    b = [rect(0, 0, W, H, "k-sky")]
+    b.append(f'<g class="fx-speed">{path(speed_lines(SX, SY, SR + 190, 2400, 76), "k-ink speed")}</g>')
+    glow = "".join(f'<path fill-rule="evenodd" fill="url(#c-red{i})" d="{ring_d(SX, SY, r1, r2)}"/>'
+                   for r1, r2, i in [(SR + 160, SR + 112, 1), (SR + 112, SR + 66, 2), (SR + 66, SR + 22, 3)])
+    b.append(f'<g class="fx-sun">{glow}{circ(SX, SY, SR, "k-yel")}{circ(SX, SY, SR, "", " fill=" + chr(34) + "url(#c-red2)" + chr(34) + " opacity=" + chr(34) + ".3" + chr(34))}</g>')
+    far, x = [], 330
+    while x < 1270:
+        w = random.uniform(40, 90); h = random.uniform(60, 190)
+        far.append(outline_rect(x, H - h, w, h + 10)); x += w - random.uniform(0, 10)
+    b.append(path("".join(far), "k-wall") + path("".join(far), "", ' fill="url(#c-fine)"') + hand(ink("".join(far), "thin")))
+    towers = [(470, 580, 470), (1020, 1130, 420), (360, 480, 290), (1120, 1250, 260),
+              (170, 370, 120), (1230, 1420, 100), (-170, 190, 30), (1400, 1780, 15)]
+    for (b0, b1, top) in towers:
+        side_dir = 1 if (b0 + b1) / 2 < VPX else -1
+        front = [(b0, GROUND), (xat(b0, top), top), (xat(b1, top), top), (b1, GROUND)]
+        dpt = (b1 - b0) * 0.2
+        if side_dir == 1:
+            s0, s1 = b1, b1 + dpt
+            side = [(s0, GROUND), (xat(s0, top), top), (xat(s1, top + 18), top + 18), (s1, GROUND)]
+        else:
+            s0, s1 = b0 - dpt, b0
+            side = [(s0, GROUND), (xat(s0, top + 18), top + 18), (xat(s1, top), top), (s1, GROUND)]
+        g = [poly(side, "k-paper"), poly(side, "", ' fill="url(#c-dots)"'), poly(front, "k-paper")]
+        n = max(3, int((b1 - b0) / 48))
+        mull = "".join(f"M{f(b0 + (b1 - b0) * i / n)},{GROUND}L{f(xat(b0 + (b1 - b0) * i / n, top + 14))},{top + 14}" for i in range(1, n))
+        lit, y, step = [], top + 24, 32
+        while y < H:
+            for i in range(n):
+                if random.random() < 0.08:
+                    xa = xat(b0 + (b1 - b0) * i / n, y) + 5; xz = xat(b0 + (b1 - b0) * (i + 1) / n, y) - 5
+                    lit.append(f"M{f(xa)},{f(y)}H{f(xz)}v{f(step * .45)}H{f(xa)}Z")
+            y += step; step *= 1.07
+        if lit: g.append(path("".join(lit), "k-yel lit"))
+        g.append(hand(ink(mull, "thin") + ink(outline_poly(front)) + ink(outline_poly(side))))
+        b.append("<g>" + "".join(g) + "</g>")
+    return svg("splash", W, H, "".join(b), "")
+panels["splash"] = splash
+
+# ---------------------------------------------------------------- 2. Desk at night
+def desk():
+    W, H = 1200, 720
+    b = [rect(0, 0, W, H, "k-wall")]
+    # window onto the city: dusk sky, skyline, lit windows
+    wx, wy, ww, wh = 70, 70, 560, 330
+    b.append(rect(wx, wy, ww, wh, "k-sky"))
+    b.append(f'<g clip-path="url(#desk-win)">{circ(wx + 420, wy + 120, 70, "k-yel")}'
+             f'<path fill-rule="evenodd" fill="url(#c-red2)" d="{ring_d(wx + 420, wy + 120, 150, 84)}"/>')
+    sk, x = [], wx - 10
+    while x < wx + ww:
+        w = random.uniform(34, 70); h = random.uniform(80, 220)
+        sk.append(outline_rect(x, wy + wh - h, w, h + 4)); x += w + random.uniform(-6, 4)
+    b.append(path("".join(sk), "k-sil"))
+    lit = "".join(outline_rect(random.uniform(wx, wx + ww), random.uniform(wy + 150, wy + wh - 12), 6, 8) for _ in range(46))
+    b.append(path(lit, "k-yel") + "</g>")
+    b.append(f'<clipPath id="desk-win"><rect x="{wx}" y="{wy}" width="{ww}" height="{wh}"/></clipPath>')
+    b.append(hand(ink(outline_rect(wx, wy, ww, wh), "heavy") + ink(f"M{wx + ww / 2},{wy}V{wy + wh}M{wx},{wy + wh * .45}H{wx + ww}")))
+    # monitor glow on the wall
+    b.append(f'<path fill-rule="evenodd" fill="url(#c-blue2)" d="{ring_d(930, 340, 330, 200)}" opacity=".7"/>')
+    b.append(f'<path fill="url(#c-blue3)" d="{circle_d(930, 340, 200)}" opacity=".7"/>')
+    # desk
+    b.append(rect(0, 540, W, H - 540, "k-paper") + rect(0, 540, W, H - 540, "", extra=' fill="url(#c-dots)"'))
+    b.append(rect(0, 520, W, 22, "k-paper"))
+    b.append(hand(ink(f"M0,520H{W}M0,542H{W}", "heavy")))
+    # monitor
+    mon = outline_rect(740, 200, 380, 270)
+    b.append(path(mon, "k-sil") + rect(760, 218, 340, 234, "k-screen"))
+    b.append(rect(760, 218, 340, 234, "", extra=' fill="url(#c-blue1)"'))
+    nodes = [(810, 280), (880, 250), (960, 300), (1040, 260), (850, 360), (930, 390), (1030, 360), (1070, 420), (800, 420)]
+    edges = [(0, 1), (1, 2), (2, 3), (0, 4), (4, 5), (2, 5), (5, 6), (6, 3), (6, 7), (4, 8)]
+    b.append(path("".join(f"M{nodes[a][0]},{nodes[a][1]}L{nodes[c][0]},{nodes[c][1]}" for a, c in edges), "graph-edge"))
+    b.append("".join(circ(x, y, 9 if i % 3 else 13, "k-yel node", f' style="--i:{i}"') for i, (x, y) in enumerate(nodes)))
+    b.append(poly([(905, 470), (955, 470), (970, 520), (890, 520)], "k-sil"))
+    b.append(hand(ink(mon, "heavy") + ink("M890,520L970,520")))
+    # keyboard
+    kb = [(700, 524), (1000, 524), (1012, 534), (688, 534)]
+    b.append(hand(ink(outline_poly(kb))))
+    # mug and steam
+    b.append(path("M210,460h70l-6,62h-58z", "k-paper") + hand(ink("M210,460h70l-6,62h-58z") + ink("M280,474c26,0 26,34 -4,34")))
+    b.append(f'<g class="steam">{ink("M232,446c-12,-16 12,-26 0,-44s10,-28 2,-40", "thin")}{ink("M256,446c-10,-14 12,-24 2,-40", "thin")}</g>')
+    # the figure, from behind: ink silhouette, rim-lit by the screen
+    head = "M548,330c40,-6 74,22 76,64c3,44 -22,80 -62,84c-42,4 -74,-26 -76,-66c-2,-42 24,-76 62,-82z"
+    hair = "M488,382c-6,-40 22,-66 54,-58c10,-22 52,-22 66,0c24,-4 36,22 30,44c-12,-10 -24,-12 -38,-6c-16,-14 -40,-14 -60,-2c-18,-6 -36,6 -52,22z"
+    neck = "M530,470h56l8,30h-72z"
+    body = "M410,720c4,-110 26,-196 78,-238c24,-20 54,-28 76,-28c26,0 58,8 82,28c52,42 76,128 80,238z"
+    b.append(path(body + neck + head + hair, "k-sil"))
+    b.append(path("M616,372c12,30 6,72 -22,94M642,474c40,34 60,110 66,246", "rim"))
+    return svg("desk", W, H, "".join(b), "")
+panels["desk"] = desk
+
+# ---------------------------------------------------------------- 3. The screen, close
+def screen():
+    W, H = 800, 720
+    b = [rect(0, 0, W, H, "k-sil"), rect(40, 40, W - 80, H - 80, "k-screen", 18), rect(40, 40, W - 80, H - 80, "", 18, ' fill="url(#c-blue1)"')]
+    # scanlines
+    b.append(path("".join(f"M40,{y}H{W - 40}" for y in range(52, H - 40, 9)), "scan"))
+    random.seed(5)
+    nodes = [(170, 170), (300, 130), (430, 200), (570, 150), (650, 260), (520, 330), (380, 320), (240, 300),
+             (160, 440), (310, 470), (460, 450), (600, 470), (680, 580), (520, 590), (360, 600), (210, 580)]
+    edges = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 0), (2, 6), (6, 9), (7, 8), (8, 9), (9, 10),
+             (10, 5), (10, 11), (11, 4), (11, 12), (12, 13), (13, 10), (13, 14), (14, 9), (14, 15), (15, 8)]
+    b.append(path("".join(f"M{nodes[a][0]},{nodes[a][1]}L{nodes[c][0]},{nodes[c][1]}" for a, c in edges), "graph-edge"))
+    for i, (x, y) in enumerate(nodes):
+        big = i in (2, 6, 10, 13)
+        b.append(circ(x, y, 18 if big else 11, "k-yel node", f' style="--i:{i}"'))
+        if big:
+            b.append(rect(x + 26, y - 9, random.randint(60, 110), 7, "k-light label") + rect(x + 26, y + 4, random.randint(40, 80), 5, "k-light label"))
+    # cursor
+    b.append(poly([(470, 395), (470, 445), (482, 433), (492, 456), (500, 452), (490, 430), (507, 430)], "k-light") + hand(ink(outline_poly([(470, 395), (470, 445), (482, 433), (492, 456), (500, 452), (490, 430), (507, 430)]), "thin")))
+    b.append(hand(ink(outline_rect(40, 40, W - 80, H - 80), "heavy")))
+    return svg("screen", W, H, "".join(b), "")
+panels["screen"] = screen
+
+# ---------------------------------------------------------------- 4. Cinema
+def cinema():
+    W, H = 900, 640
+    b = [rect(0, 0, W, H, "k-sil")]
+    # the screen: a top hat and a fan of cards, in silhouette
+    b.append(f'<g class="film">{rect(110, 50, 680, 330, "k-light")}{rect(110, 50, 680, 330, "", extra=chr(32) + "fill=" + chr(34) + "url(#c-fine)" + chr(34))}')
+    b.append(path("M370,300h160v-12c-14,-6 -22,-14 -22,-26v-92c0,-14 -10,-20 -58,-20s-58,6 -58,20v92c0,12 -8,20 -22,26z", "k-sil"))
+    for k, a in enumerate([-28, -10, 8, 26]):
+        b.append(f'<g transform="rotate({a} 620 330)">{rect(590, 200, 60, 90, "k-light", 6)}{hand(ink(outline_rect(590, 200, 60, 90), "thin", False))}{circ(620, 245, 9, "k-red")}</g>')
+    b.append("</g>")
+    # the beam, from the booth behind us
+    b.append(poly([(430, H + 40), (470, H + 40), (790, 60), (110, 60)], "beam", ' fill="url(#c-yel2)"'))
+    # the audience, from behind: heads and shoulders in silhouette, the tops
+    # of their heads caught by the beam
+    sil, rims = [], []
+    for y, r, xs in [(560, 34, [70, 210, 350, 490, 630, 770, 900]), (632, 46, [0, 160, 320, 480, 640, 800])]:
+        for x in xs:
+            sil.append(circle_d(x, y - r, r))
+            sil.append(f"M{f(x - r * 2.2)},{H + 20}c0,-{f(r * 1.3)} {f(r * .9)},-{f(r * 1.6)} {f(r * 2.2)},-{f(r * 1.6)}s{f(r * 2.2)},{f(r * .3)} {f(r * 2.2)},{f(r * 1.6)}z")
+            a0, a1 = math.radians(205), math.radians(335)
+            rims.append(f"M{f(x + r * math.cos(a0))},{f(y - r + r * math.sin(a0))}A{r},{r} 0 0,1 {f(x + r * math.cos(a1))},{f(y - r + r * math.sin(a1))}")
+    b.append(path("".join(sil), "k-sil") + path("".join(rims), "rim thin"))
+    b.append(hand(ink(outline_rect(110, 50, 680, 330), "heavy")))
+    return svg("cinema", W, H, "".join(b), "")
+panels["cinema"] = cinema
+
+# ---------------------------------------------------------------- 5. Goal
+def goal():
+    W, H = 1000, 640
+    b = [rect(0, 0, W, H, "k-sky")]
+    # stands: a crowd in halftone
+    b.append(rect(0, 0, W, 300, "k-wall") + rect(0, 0, W, 300, "", extra=' fill="url(#c-red1)"'))
+    # pitch stripes
+    b.append(rect(0, 300, W, H - 300, "k-paper") + "".join(rect(0, y, W, 34, "", extra=' fill="url(#c-fine)"') for y in range(320, H, 80)))
+    # the goal, in perspective: posts, bar, net
+    # back of the net, then the mesh as a diamond lattice, then the posts in front
+    back = [(600, 170), (900, 150), (900, 420), (600, 410)]
+    b.append(poly(back, "k-paper"))
+    mesh = []
+    for i in range(-14, 30):
+        x = 520 + i * 24
+        mesh.append(f"M{x},90L{x + 380},470")
+        mesh.append(f"M{x + 380},90L{x},470")
+    b.append(f'<clipPath id="goal-net"><polygon points="520,120 960,90 960,470 520,430"/></clipPath>')
+    b.append(f'<g class="net" clip-path="url(#goal-net)">{path("".join(mesh), "ln thin net-mesh")}</g>')
+    b.append(hand(ink(outline_poly(back), "thin", False) + ink("M520,120L600,170M960,90L900,150M520,430L600,410M960,470L900,420", "thin", False)))
+    b.append(path("M520,430V120L960,90V470", "post-fill") + hand(ink("M512,430V113L960,82M528,430V128L952,98V470M968,82V470", "thin")))
+    # the ball, flying in, with speed lines behind it
+    b.append(f'<g transform="translate(300,360)"><g class="ball"><g class="ball-trail">' +
+             "".join(path(f"M{f(-40 - i * 26)},{f(-30 + i * 17)}h-{f(180 - i * 22)}", "ln thin") for i in range(4)) + "</g>"
+             f'{circ(0, 0, 44, "k-paper")}'
+             f'{path("M0,-18l17,12-6,20h-22l-6,-20z", "k-ink")}'
+             f'{path("M0,-44v26M17,-6l26,-10M11,14l16,22M-11,14l-16,22M-17,-6l-26,-10", "ln thin")}'
+             f'{hand(ink(circle_d(0, 0, 44)))}</g></g>')
+    return svg("goal", W, H, "".join(b), "")
+panels["goal"] = goal
+
+# ---------------------------------------------------------------- 6. Flashback: recommendations
+def flashback():
+    W, H = 1600, 460
+    b = [rect(0, 0, W, H, "k-paper"), rect(0, 0, W, H, "", extra=' fill="url(#c-fine)"')]
+    # a fan of ranked cards
+    b.append('<g transform="translate(-170,0)">')
+    for k, a in enumerate([-36, -22, -8, 6, 20, 34]):
+        top = k == 3
+        cls = "k-yel" if top else "k-paper"
+        card = (f'<g class="card" style="--i:{k}"><g transform="rotate({a} 1060 900)">{rect(1060, 90, 180, 260, cls, 12)}'
+                f'{rect(1084, 114, 132, 96, "", 4, chr(32) + "fill=" + chr(34) + "url(#c-dots)" + chr(34))}'
+                f'{hand(ink(outline_rect(1060, 90, 180, 260)) + ink("M1084,236h132M1084,262h92M1084,288h112", "thin"))}'
+                f'{path("M1150,300l8,16 17,3-12,12 3,17-16,-8-16,8 3,-17-12,-12 17,-3z", "k-red") if top else ""}</g></g>')
+        b.append(card)
+    b.append("</g>")
+    # the rank, ticking up
+    b.append(hand(ink("M1470,360c30,-70 50,-150 56,-250m-24,14l24,-14 16,24", "heavy")))
+    return svg("flashback", W, H, "".join(b), "")
+panels["flashback"] = flashback
+
+# ---------------------------------------------------------------- 7. Newsstand (writing)
+def newsstand():
+    W, H = 900, 640
+    b = [rect(0, 0, W, H, "k-wall"), rect(0, 0, W, H, "", extra=' fill="url(#c-fine)"')]
+    rack = outline_rect(470, 60, 380, 560)
+    b.append(path(rack, "k-paper"))
+    covers = []
+    for i, (x, y, kind) in enumerate([(500, 90, "city"), (680, 90, "burst"), (500, 350, "q"), (680, 350, "blank")]):
+        g = [rect(x, y, 150, 220, "k-paper")]
+        if kind == "city":
+            g += [rect(x, y, 150, 220, "k-sky"), circ(x + 75, y + 80, 34, "k-yel"),
+                  path("".join(outline_rect(x + 10 + j * 28, y + 220 - h, 24, h) for j, h in enumerate([90, 140, 110, 160, 100])), "k-ink")]
+        if kind == "burst":
+            g += [rect(x, y, 150, 220, "", extra=' fill="url(#c-red2)"'), path("M75,40l14,34 34,-14-14,34 34,14-34,14 14,34-34,-14-14,34-14,-34-34,14 14,-34-34,-14 34,-14-14,-34 34,14z".replace("M75,40", f"M{x + 75},{y + 50}"), "k-yel")]
+        if kind == "q":
+            g += [rect(x, y, 150, 220, "", extra=' fill="url(#c-dots)"'), circ(x + 75, y + 110, 46, "k-paper")]
+        g.append(rect(x + 10, y + 10, 60, 18, "k-ink"))
+        g.append(hand(ink(outline_rect(x, y, 150, 220))))
+        covers.append(f'<g class="cover" style="--i:{i}">' + "".join(g) + "</g>")
+    b += covers
+    b.append(hand(ink(rack, "heavy") + ink("M470,330H850M470,600H850", "thin")))
+    return svg("newsstand", W, H, "".join(b), "")
+panels["newsstand"] = newsstand
+
+# ---------------------------------------------------------------- 8. Workbench (projects)
+def workbench():
+    W, H = 900, 640
+    b = [rect(0, 0, W, H, "k-wall"), rect(0, 0, W, 420, "", extra=' fill="url(#c-fine)"')]
+    b.append(rect(0, 540, W, H - 540, "k-paper") + rect(0, 540, W, H - 540, "", extra=' fill="url(#c-dots)"'))
+    b.append(hand(ink(f"M0,540H{W}", "heavy")))
+    # crates, stacked
+    def crate(x, y, s):
+        o = outline_rect(x, y, s, s)
+        return (rect(x, y, s, s, "k-paper") + hand(ink(o) + ink(f"M{x},{y + s / 3}h{s}M{x},{y + 2 * s / 3}h{s}", "thin") + ink(f"M{x},{y}L{x + s},{y + s}", "thin")))
+    b.append(crate(640, 400, 140) + crate(790, 420, 120) + crate(700, 270, 130))
+    # a stopwatch
+    b.append(f'<g class="watch">{circ(520, 430, 110, "k-paper")}{rect(506, 296, 28, 26, "k-ink", 4)}'
+             f'{hand(ink(circle_d(520, 430, 110), "heavy") + ink("".join(f"M{f(520 + 92 * math.cos(a))},{f(430 + 92 * math.sin(a))}L{f(520 + 102 * math.cos(a))},{f(430 + 102 * math.sin(a))}" for a in [i * math.pi / 6 for i in range(12)]), "thin"))}'
+             f'<g class="hand-sweep">{ink("M520,430V348", "heavy", False)}</g>{circ(520, 430, 8, "k-red")}</g>')
+    # a gear
+    teeth = []
+    for i in range(24):
+        a = i / 24 * 2 * math.pi; r = 70 if i % 2 else 56
+        teeth.append((150 + r * math.cos(a), 560 + r * math.sin(a)))
+    b.append(f'<g class="gear">{poly(teeth, "k-paper")}{circ(150, 560, 18, "k-ink")}{hand(ink(outline_poly(teeth)))}</g>')
+    return svg("workbench", W, H, "".join(b), "")
+panels["workbench"] = workbench
+
+# ---------------------------------------------------------------- 9. Rooftop (to be continued)
+def rooftop():
+    W, H = 1600, 460
+    b = [rect(0, 0, W, H, "k-screen")]
+    random.seed(3)
+    b.append(path("".join(circle_d(random.uniform(0, W), random.uniform(0, 300), random.uniform(1.5, 3)) for _ in range(60)), "k-yel star"))
+    b.append(circ(1380, 110, 46, "k-yel") + f'<path fill-rule="evenodd" fill="url(#c-red2)" d="{ring_d(1380, 110, 110, 58)}"/>')
+    # far rooftops
+    sk, x = [], -20
+    while x < W:
+        w = random.uniform(60, 140); h = random.uniform(40, 130)
+        sk.append(outline_rect(x, H - 110 - h, w, h + 120)); x += w + random.uniform(-10, 6)
+    b.append(path("".join(sk), "k-sil") + path("".join(sk), "rim thin"))
+    # our roof, a water tower, an antenna sending out a signal
+    b.append(rect(0, 390, W, 70, "k-sil"))
+    tower = "M180,170h150l-10,-38c-20,-26 -110,-26 -130,0z"
+    b.append(path(tower, "k-paper") + rect(190, 170, 130, 110, "k-paper") + rect(190, 170, 130, 110, "", extra=' fill="url(#c-dots)"'))
+    b.append(hand(ink(tower) + ink(outline_rect(190, 170, 130, 110)) + ink("M190,205h130M190,245h130", "thin")))
+    b.append(hand(path("M200,280L180,390M310,280L330,390M200,280L320,390M310,280L190,390", "ln on-night")))
+    b.append(hand(path("M760,390V150M740,390L760,150L780,390M748,300h24M752,230h16", "ln heavy on-night")))
+    b.append(f'<g class="signal">' + "".join(f'<g class="wave" style="--i:{i}">' + hand(path(f"M{f(760 - r)},{f(150 - r * .2)}a{r},{r} 0 0,1 {2 * r},0", "ln heavy wave-line")) + "</g>" for i, r in enumerate((40, 80, 120))) + "</g>")
+    return svg("rooftop", W, H, "".join(b), "")
+panels["rooftop"] = rooftop
+
+DEFS = """<svg class="comic-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <filter id="c-ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.4"/></filter>
+""" + "".join(
+    f'  <pattern id="c-{name}{i}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="5" cy="5" r="{r}" class="{cls}"/></pattern>\n'
+    for name, cls in [("red", "k-red"), ("blue", "k-blue"), ("yel", "k-yel")] for i, r in enumerate([1.2, 1.8, 2.5, 3.3], start=0)
+) + """  <pattern id="c-dots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3.5" cy="3.5" r="1.5" class="k-ink"/></pattern>
+  <pattern id="c-fine" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3" cy="3" r="0.9" class="k-ink"/></pattern>
+</svg>
+"""
+
+os.makedirs(OUT, exist_ok=True)
+head = "{#- Drawn by bin/draw-comic. Edit the script and run it again rather than editing this file. -#}\n"
+open(os.path.join(OUT, "defs.html"), "w").write(head + DEFS)
+for name, fn in panels.items():
+    open(os.path.join(OUT, f"{name}.html"), "w").write(head + fn() + "\n")
+print("drew", ", ".join(panels))
