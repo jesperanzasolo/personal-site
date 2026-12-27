@@ -1,6 +1,9 @@
 {% extends "base.html" %}
+{% block body_attrs %} class="has-scene"{% endblock body_attrs %}
+{% block scene %}<div class="scene">{% include "partials/scene.html" %}</div>{% endblock scene %}
 {% block content %}
 <header class="page-head">
+  <p class="sfx" aria-hidden="true"><span>Poof!</span></p>
   <h1 class="title">Page not found</h1>
   <p class="quiet sub">There’s nothing at this address. Head back to the <a href="{{ config.base_url | safe }}">homepage</a>.</p>
 </header>

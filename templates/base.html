@@ -24,10 +24,19 @@
   <link rel="apple-touch-icon" href="{{ get_url(path='apple-touch-icon.png', cachebust=true) | safe }}">
   <link rel="preload" href="{{ get_url(path='fonts/schibsted-grotesk.woff') | safe }}" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="{{ get_url(path='global.css', cachebust=true) | safe }}">
-  <meta name="theme-color" content="#FAFAFB" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0B0C0E" media="(prefers-color-scheme: dark)">
+  {#- The scene's sun rises on the first page of a visit that shows the scene.
+      Set before first paint so it never shows risen and then jumps. #}
+  <script>document.documentElement.classList.add("js");try{if(!sessionStorage.getItem("inked")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("ink-in");}catch(e){}addEventListener("DOMContentLoaded",function(){try{if(document.querySelector(".scene"))sessionStorage.setItem("inked","1");}catch(e){}});</script>
+  <meta name="theme-color" content="#FAF7F0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E0D0C" media="(prefers-color-scheme: dark)">
 </head>
-<body>
+<body{% block body_attrs %}{% endblock body_attrs %}>
+  {#- The hand: one wobble filter that inks balloons and caption boxes, so no
+      line on the page is perfectly ruled. #}
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <filter id="ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
+  </svg>
+  {%- block scene %}{% endblock scene %}
   {%- block masthead %}
   <header class="masthead">
     <a class="name" href="{{ config.base_url | safe }}" rel="home">{{ config.extra.name }}</a>

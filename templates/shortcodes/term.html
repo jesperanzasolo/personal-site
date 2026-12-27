@@ -1,4 +1,6 @@
 {#- An annotated phrase in the homepage intro. Its note opens in the margin beside
     the phrase, or between the lines where there is no margin (static/js/terms.js).
-    Usage in markdown: {% term(id="memory", label="Memory Platform, Yahoo", detail="...") %}Memory Platform{% end %} -#}
-<button type="button" class="term" data-term="{{ id }}" aria-expanded="false">{{ body }}</button><span class="term-source" id="term-{{ id }}" data-label="{{ label }}" hidden>{{ detail }}</span>
+    Usage in markdown: {% term(id="memory", label="Memory Platform, Yahoo", detail="...") %}Memory Platform{% end %}
+    The note is a speech balloon. Pass kind="thought" for a thought balloon: the
+    things on your mind rather than the things you would say in an interview. -#}
+<button type="button" class="term" data-term="{{ id }}" aria-expanded="false">{{ body }}</button><span class="term-source" id="term-{{ id }}" data-label="{{ label }}" data-kind="{{ kind | default(value='speech') }}" hidden>{{ detail }}</span>
